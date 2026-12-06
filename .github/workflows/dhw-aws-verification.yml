@@ -1,0 +1,30 @@
+name: NOVARA AWS connection verification
+on:
+  push:
+    branches: ['development/dhw-customer-release-v1']
+    paths: ['.github/workflows/dhw-aws-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/development/dhw-customer-release-v1'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtain temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::869190334143:role/NOVARA-GitHub-Development
+          aws-region: us-west-2
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+      - name: Check table availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          for table in NOVARAReadings NOVARASites NOVARASystems NOVARAUsers; do
+            status=$(aws dynamodb describe-table --table-name "$table" --query 'Table.TableStatus' --output text)
+            test "$status" = ACTIVE
+            printf '%s: ACTIVE\n' "$table"
+          done
