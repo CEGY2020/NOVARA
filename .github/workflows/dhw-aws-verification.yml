@@ -12,12 +12,26 @@ jobs:
     if: github.ref == 'refs/heads/development/dhw-customer-release-v1'
     runs-on: ubuntu-latest
     steps:
+      - name: Verify OIDC identity claims (no token output)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+            const expected = 'repo:CEGY2020/NOVARA:ref:refs/heads/development/dhw-customer-release-v1';
+            core.info('Issuer matches: ' + (claims.iss === 'https://token.actions.githubusercontent.com'));
+            core.info('Audience matches: ' + (claims.aud === 'sts.amazonaws.com'));
+            core.info('Subject matches: ' + (claims.sub === expected));
+            core.info('Repository matches: ' + (claims.repository === 'CEGY2020/NOVARA'));
+            core.info('Branch matches: ' + (claims.ref === 'refs/heads/development/dhw-customer-release-v1'));
+            core.info('OIDC subject: ' + claims.sub);
       - name: Obtain temporary AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::869190334143:role/NOVARA-GitHub-Development
           aws-region: us-west-2
           role-duration-seconds: 900
+          retry-max-attempts: 2
           mask-aws-account-id: true
       - name: Check table availability
         shell: bash
