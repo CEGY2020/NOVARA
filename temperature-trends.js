@@ -10,7 +10,7 @@
     return fallback || "";
   }
 
-  var SITE_ID = queryParam("siteId", "SITE001");
+  var SITE_ID = queryParam("siteId", "");
   var SYSTEM_ID = queryParam("systemId", "");
   var chart = null;
   var statusEl = document.getElementById("system-last-update");
@@ -189,25 +189,24 @@
     });
 
     var api = window.NovaraApi;
-    var request = api
-      ? api.getReadings(SITE_ID, days, SYSTEM_ID || undefined)
-      : fetch(
-          "/api/readings?siteId=" +
-            encodeURIComponent(SITE_ID) +
-            "&days=" +
-            encodeURIComponent(String(days)) +
-            (SYSTEM_ID
-              ? "&systemId=" + encodeURIComponent(SYSTEM_ID)
-              : "")
-        ).then(function (response) {
-          return response.json().then(function (body) {
-            if (!response.ok) {
-              var detail = body && (body.detail || body.error);
-              throw new Error(detail || "Request failed (" + response.status + ")");
-            }
-            return body;
-          });
-        });
+    var request = Promise.resolve().then(function () {
+      if (!SITE_ID || !SYSTEM_ID || !api || !window.NovaraAuth || !NovaraAuth.getToken())
+        throw new Error("Sign in and select an assigned system.");
+      return api.getSession().then(function () {
+        return Promise.all([api.getSites(), api.getSystems()]);
+      }).then(function (results) {
+        var site = (results[0].sites || []).find(function(s){return s.siteId === SITE_ID;});
+        var system = (results[1].systems || []).find(function(s){return s.siteId === SITE_ID && s.systemId === SYSTEM_ID;});
+        if (!site || !system) throw new Error("System access unavailable.");
+        var heading = document.querySelector(".page-panel h3");
+        if (heading) heading.textContent = (site.name || site.siteId) + " — " + (system.systemName || system.systemId);
+        var selected = document.getElementById("selected-site");
+        if (selected) selected.textContent = site.siteId;
+        var condition = document.querySelector(".detail-meta span");
+        if (condition) condition.textContent = /offline/i.test(system.status || "") ? "Offline — recorded status" : "Equipment operation unverified";
+        return api.getReadings(SITE_ID, days, SYSTEM_ID);
+      });
+    });
 
     return request
       .then(function (data) {
@@ -238,6 +237,7 @@
         }
       })
       .catch(function (err) {
+        renderChart([]);
         setChartStatus(err.message || "Failed to load readings", true);
         if (statusEl) {
           statusEl.textContent = "unavailable";
