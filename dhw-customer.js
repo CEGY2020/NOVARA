@@ -6,7 +6,7 @@ let generation=0;
 const translations = {"Unavailable":"No disponible","Verifying access…":"Verificando acceso…","Sign in required.":"Debe iniciar sesión.","Offline — recorded status; equipment operation unverified":"Fuera de línea — estado registrado; funcionamiento sin verificar","Equipment operation unverified":"Funcionamiento del equipo sin verificar","Loading historical readings…":"Cargando lecturas históricas…","Supply ":"Suministro "," | Return ":" | Retorno ","No recent readings available":"No hay lecturas recientes","Last stored reading: ":"Última lectura almacenada: "," — historical, not live":" — histórica, no en tiempo real","Data timestamp unavailable":"Fecha de lectura no disponible","Readings unavailable":"Lecturas no disponibles"," assigned DHW systems. Stored readings only; live connection not verified.":" sistemas de agua caliente asignados. Solo lecturas almacenadas; conexión en tiempo real sin verificar.","Unable to verify access or load assigned systems. Sign in again or contact support.":"No se pudo verificar el acceso o cargar los sistemas asignados. Inicie sesión de nuevo o contacte a soporte.","Sign in":"Iniciar sesión"};
 const selector=document.getElementById("language");
 let lang="en";
-try{lang=sessionStorage.getItem("novaraDhwLanguage")==="es"?"es":"en"}catch(e){}
+
 function tr(s){return lang==="es"?(translations[s]||s):s}
 function labels(){
  document.documentElement.lang=lang;
@@ -15,7 +15,13 @@ function labels(){
  document.getElementById("refresh").textContent=lang==="es"?"Actualizar":"Refresh";
  document.getElementById("logout").textContent=lang==="es"?"Cerrar sesión":"Sign out";
 }
-selector.addEventListener("change",()=>{lang=selector.value==="es"?"es":"en";try{sessionStorage.setItem("novaraDhwLanguage",lang)}catch(e){}labels();load()});
+selector.addEventListener("change",async()=>{
+ const requested=selector.value==="es"?"es":"en";
+ selector.disabled=true;
+ try{await api.sendJson("/api/users/preferences/language","PUT",{language:requested});lang=requested;labels();await load()}
+ catch(e){labels();status.textContent=lang==="es"?"No se pudo guardar el idioma.":"Unable to save language preference."}
+ finally{selector.disabled=false}
+});
 labels();
 
 function node(tag,text,parent){const el=document.createElement(tag);el.textContent=text;if(parent)parent.appendChild(el);return el}
@@ -24,7 +30,10 @@ async function load(){
  const run=++generation;root.replaceChildren();status.textContent=tr("Verifying access…");
  try{
   if(!auth.getToken())throw Error(tr("Sign in required."));
-  await api.getSession();
+  const session=await api.getSession();
+  if(run!==generation)return;
+  lang=session.user&&session.user.language==="es"?"es":"en";
+  labels();
   const [sites,systems]=await Promise.all([api.getSites(),api.getSystems()]);
   if(run!==generation)return;
   const groups=new Map((sites.sites||[]).map(s=>[s.siteId,{site:s,systems:[]}]));
