@@ -4565,8 +4565,10 @@ def handle_savings_request(params: dict[str, list[str]]) -> tuple[int, dict]:
 
 def handle_sites_request(*, headers: dict | None = None) -> tuple[int, dict]:
     user, auth_error = optional_auth_user(headers)
-    if auth_error:
-        return 401, {"error": auth_error}
+    if auth_error or not user:
+        return 401, {"error": "Authentication required"}
+    if str(user.get("role") or "").lower().strip() != "aem" and not user.get("ownerId"):
+        return 403, {"error": "No assigned owner"}
     try:
         payload = scan_sites()
     except Exception as exc:  # noqa: BLE001
@@ -4616,8 +4618,10 @@ def handle_site_write_request(
 
 def handle_systems_request(*, headers: dict | None = None) -> tuple[int, dict]:
     user, auth_error = optional_auth_user(headers)
-    if auth_error:
-        return 401, {"error": auth_error}
+    if auth_error or not user:
+        return 401, {"error": "Authentication required"}
+    if str(user.get("role") or "").lower().strip() != "aem" and not user.get("ownerId"):
+        return 403, {"error": "No assigned owner"}
     try:
         payload = scan_systems()
     except Exception as exc:  # noqa: BLE001
