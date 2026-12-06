@@ -207,6 +207,13 @@ class NovaraHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/users/preferences/language":
+            body = self._read_json_body()
+            if body is None:
+                return
+            status, payload = novara_api.handle_language_preference(body, headers=dict(self.headers))
+            self._send_json(status, payload)
+            return
         upload_key = novara_api._local_upload_key_from_path(parsed.path)
         if upload_key is not None:
             raw = self._read_raw_body()
