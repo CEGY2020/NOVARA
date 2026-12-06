@@ -376,6 +376,12 @@ Resources:
             ApiId: !Ref NovaraHttpApi
             Path: /api/users/session
             Method: GET
+        UsersLanguagePreference:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref NovaraHttpApi
+            Path: /api/users/preferences/language
+            Method: PUT
         UsersStatusUpdate:
           Type: HttpApi
           Properties:
