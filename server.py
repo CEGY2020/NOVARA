@@ -60,7 +60,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             return
         if parsed.path == "/api/readings":
             params = parse_qs(parsed.query)
-            status, payload = novara_api.handle_readings_request(params)
+            status, payload = novara_api.handle_readings_request(params, headers={"Authorization": self.headers.get("Authorization", "")})
             self._send_json(status, payload)
             return
         if parsed.path == "/api/savings":
