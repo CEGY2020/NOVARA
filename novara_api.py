@@ -3376,6 +3376,7 @@ def normalize_user(item: dict, *, include_sensitive: bool = False) -> dict:
         "ownerId": str(owner_id or ""),
         "status": status_text,
         "rejectionReason": str(rejection_reason or ""),
+        "language": "es" if item.get("PreferredLanguage") == "es" else "en",
         "createdAt": str(created_at or ""),
         "updatedAt": str(updated_at or ""),
     }
@@ -5540,6 +5541,22 @@ def handle_health_request() -> tuple[int, dict]:
     }
 
 
+def handle_language_preference(body, *, headers=None):
+    user, error = optional_auth_user(headers)
+    if error or not user or not user.get("userId"):
+        return 401, {"error": "Authentication required"}
+    if not isinstance(body, dict) or set(body) != {"language"} or body.get("language") not in ("en", "es"):
+        return 400, {"error": "language must be en or es"}
+    dynamodb_table(USERS_TABLE_NAME).update_item(
+        Key={"UserID": user["userId"]},
+        UpdateExpression="SET PreferredLanguage = :lang",
+        ExpressionAttributeValues={":lang": body["language"], ":active": "Active"},
+        ConditionExpression="attribute_exists(UserID) AND #status = :active",
+        ExpressionAttributeNames={"#status": "Status"},
+    )
+    return 200, {"language": body["language"]}
+
+
 def route_request(
     method: str,
     path: str,
@@ -5557,6 +5574,10 @@ def route_request(
     while "//" in normalized:
         normalized = normalized.replace("//", "/")
     normalized = normalized.rstrip("/") or "/"
+    if normalized in ("/api/users/preferences/language", "/users/preferences/language"):
+        if method != "PUT":
+            return 405, {"error": "Method not allowed"}
+        return handle_language_preference(body, headers=headers)
     if normalized.endswith("/api/pool/recommend") or normalized == "/pool/recommend":
         if method != "POST":
             return 405, {"error": "Method not allowed"}
