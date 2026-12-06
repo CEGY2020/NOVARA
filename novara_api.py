@@ -4413,10 +4413,25 @@ def _request_body(event: dict) -> Any:
     return {}
 
 
-def handle_readings_request(params: dict[str, list[str]]) -> tuple[int, dict]:
-    site_id = (params.get("siteId") or [DEFAULT_SITE_ID])[0] or DEFAULT_SITE_ID
+def handle_readings_request(params: dict[str, list[str]], *, headers: dict | None = None) -> tuple[int, dict]:
+    user, error = optional_auth_user(headers)
+    if error or not user:
+        return 401, {"error": "Authentication required"}
+    site_id = str((params.get("siteId") or [""])[0]).strip()
+    if not site_id:
+        return 400, {"error": "siteId required"}
+    role = str(user.get("role") or "").lower().strip()
+    owner_id = str(user.get("ownerId") or "").strip()
+    if role != "aem" and (not owner_id or not site_belongs_to_owner(get_site_item(site_id), owner_id)):
+        return 403, {"error": "Access denied"}
     system_id = (params.get("systemId") or params.get("SystemID") or [""])[0] or ""
     system_id = str(system_id).strip()
+    if role != "aem" and not system_id:
+        return 400, {"error": "systemId required"}
+    if system_id:
+        system = get_system_item(system_id)
+        if not system or normalize_system(system).get("siteId") != site_id:
+            return 403, {"error": "Access denied"}
     try:
         days = int((params.get("days") or ["7"])[0])
     except ValueError:
@@ -5545,7 +5560,7 @@ def route_request(
     if normalized.endswith("/api/readings") or normalized == "/readings":
         if method != "GET":
             return 405, {"error": "Method not allowed"}
-        return handle_readings_request(params)
+        return handle_readings_request(params, headers=headers)
     if normalized.endswith("/api/savings") or normalized == "/savings":
         if method != "GET":
             return 405, {"error": "Method not allowed"}
