@@ -90,3 +90,38 @@ jobs:
                   raise SystemExit(table + ": unexpected attributes returned")
               print(table + ": restricted read verified")
           PY
+      - name: Verify expected DHW inventory without customer details in logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import subprocess
+          def inventory(table, fields):
+              names = {"#f"+str(i): field for i, field in enumerate(fields)}
+              result = subprocess.run(["aws","dynamodb","scan","--table-name",table,
+                  "--select","SPECIFIC_ATTRIBUTES","--projection-expression",",".join(names),
+                  "--expression-attribute-names",json.dumps(names),"--output","json"],
+                  capture_output=True,text=True)
+              if result.returncode:
+                  raise SystemExit("Inventory read failed; no records logged")
+              return json.loads(result.stdout).get("Items",[])
+          def val(row, key):
+              field = row.get(key,{})
+              return field.get("S",field.get("N",""))
+          sites = inventory("NOVARASites",["SiteID","SiteName"])
+          systems = inventory("NOVARASystems",["SystemID","SiteID","SystemName","SystemType","Status","EquipmentCount"])
+          def norm(s):
+              return "".join(ch for ch in str(s).lower() if ch.isalnum())
+          # Customer names are not written to the repository or workflow logs.
+          # Only check generic structural invariants here.
+          ids = [val(s,"SiteID") for s in sites]
+          known = set(ids)
+          dhw = [s for s in systems if norm(val(s,"SystemType")) in ("dhw","domestichotwater")]
+          dangling = [s for s in dhw if val(s,"SiteID") not in known]
+          if dangling:
+              raise SystemExit("DHW inventory contains orphaned site references")
+          if not dhw:
+              raise SystemExit("No DHW systems recognized by current type mapping")
+          print("DHW inventory referential integrity verified; customer-specific reconciliation requires private review")
+          PY
