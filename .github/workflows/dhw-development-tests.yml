@@ -17,6 +17,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest -v test_dhw_monitoring_policy test_dhw_customer_access test_dhw_language test_dhw_alert_workflow
-      - run: python -m py_compile novara_api.py server.py scripts/validate_dhw_exports.py
+      - run: python -m unittest -v test_dhw_monitoring_policy test_dhw_customer_access test_dhw_language test_dhw_alert_workflow test_dhw_release
+      - run: python -m py_compile novara_api.py server.py scripts/validate_dhw_exports.py scripts/import_readings.py dhw_alarm_storage.py dhw_alert_workflow.py
       - run: node --check dhw-customer.js && node --check temperature-trends.js && node --check dhw-alert.js && node --check dhw-monitor-assist.js
