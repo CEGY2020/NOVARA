@@ -60,7 +60,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             return
         if parsed.path == "/api/readings":
             params = parse_qs(parsed.query)
-            status, payload = novara_api.handle_readings_request(params)
+            status, payload = novara_api.handle_readings_request(params, headers={"Authorization": self.headers.get("Authorization", "")})
             self._send_json(status, payload)
             return
         if parsed.path == "/api/savings":
@@ -144,6 +144,13 @@ class NovaraHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/dhw/draft":
+            body = self._read_json_body()
+            if body is None:
+                return
+            status, payload = novara_api.handle_dhw_draft_request(body, headers=dict(self.headers))
+            self._send_json(status, payload)
+            return
         if parsed.path.startswith("/api/customer-forms/"):
             body = self._read_json_body()
             if body is not None:
@@ -207,6 +214,13 @@ class NovaraHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/users/preferences/language":
+            body = self._read_json_body()
+            if body is None:
+                return
+            status, payload = novara_api.handle_language_preference(body, headers=dict(self.headers))
+            self._send_json(status, payload)
+            return
         upload_key = novara_api._local_upload_key_from_path(parsed.path)
         if upload_key is not None:
             raw = self._read_raw_body()

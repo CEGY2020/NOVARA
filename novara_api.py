@@ -3376,6 +3376,7 @@ def normalize_user(item: dict, *, include_sensitive: bool = False) -> dict:
         "ownerId": str(owner_id or ""),
         "status": status_text,
         "rejectionReason": str(rejection_reason or ""),
+        "language": "es" if item.get("PreferredLanguage") == "es" else "en",
         "createdAt": str(created_at or ""),
         "updatedAt": str(updated_at or ""),
     }
@@ -4413,10 +4414,25 @@ def _request_body(event: dict) -> Any:
     return {}
 
 
-def handle_readings_request(params: dict[str, list[str]]) -> tuple[int, dict]:
-    site_id = (params.get("siteId") or [DEFAULT_SITE_ID])[0] or DEFAULT_SITE_ID
+def handle_readings_request(params: dict[str, list[str]], *, headers: dict | None = None) -> tuple[int, dict]:
+    user, error = optional_auth_user(headers)
+    if error or not user:
+        return 401, {"error": "Authentication required"}
+    site_id = str((params.get("siteId") or [""])[0]).strip()
+    if not site_id:
+        return 400, {"error": "siteId required"}
+    role = str(user.get("role") or "").lower().strip()
+    owner_id = str(user.get("ownerId") or "").strip()
+    if role != "aem" and (not owner_id or not site_belongs_to_owner(get_site_item(site_id), owner_id)):
+        return 403, {"error": "Access denied"}
     system_id = (params.get("systemId") or params.get("SystemID") or [""])[0] or ""
     system_id = str(system_id).strip()
+    if role != "aem" and not system_id:
+        return 400, {"error": "systemId required"}
+    if system_id:
+        system = get_system_item(system_id)
+        if not system or normalize_system(system).get("siteId") != site_id:
+            return 403, {"error": "Access denied"}
     try:
         days = int((params.get("days") or ["7"])[0])
     except ValueError:
@@ -4550,8 +4566,10 @@ def handle_savings_request(params: dict[str, list[str]]) -> tuple[int, dict]:
 
 def handle_sites_request(*, headers: dict | None = None) -> tuple[int, dict]:
     user, auth_error = optional_auth_user(headers)
-    if auth_error:
-        return 401, {"error": auth_error}
+    if auth_error or not user:
+        return 401, {"error": "Authentication required"}
+    if str(user.get("role") or "").lower().strip() != "aem" and not user.get("ownerId"):
+        return 403, {"error": "No assigned owner"}
     try:
         payload = scan_sites()
     except Exception as exc:  # noqa: BLE001
@@ -4601,8 +4619,10 @@ def handle_site_write_request(
 
 def handle_systems_request(*, headers: dict | None = None) -> tuple[int, dict]:
     user, auth_error = optional_auth_user(headers)
-    if auth_error:
-        return 401, {"error": auth_error}
+    if auth_error or not user:
+        return 401, {"error": "Authentication required"}
+    if str(user.get("role") or "").lower().strip() != "aem" and not user.get("ownerId"):
+        return 403, {"error": "No assigned owner"}
     try:
         payload = scan_systems()
     except Exception as exc:  # noqa: BLE001
@@ -5521,6 +5541,104 @@ def handle_health_request() -> tuple[int, dict]:
     }
 
 
+def handle_language_preference(body, *, headers=None):
+    user, error = optional_auth_user(headers)
+    if error or not user or not user.get("userId"):
+        return 401, {"error": "Authentication required"}
+    if not isinstance(body, dict) or set(body) != {"language"} or body.get("language") not in ("en", "es"):
+        return 400, {"error": "language must be en or es"}
+    dynamodb_table(USERS_TABLE_NAME).update_item(
+        Key={"UserID": user["userId"]},
+        UpdateExpression="SET PreferredLanguage = :lang",
+        ExpressionAttributeValues={":lang": body["language"], ":active": "Active"},
+        ConditionExpression="attribute_exists(UserID) AND #status = :active",
+        ExpressionAttributeNames={"#status": "Status"},
+    )
+    return 200, {"language": body["language"]}
+
+
+def handle_dhw_draft_request(body, *, headers=None):
+    """Validate an authorized draft only. Never persists or sends commands."""
+    from dhw_alert_workflow import validate_group, monitoring_preview
+    from dhw_monitoring_policy import ApprovedLimits
+    from decimal import Decimal
+    user, error = optional_auth_user(headers)
+    if error or not user:
+        return 401, {"error": "Authentication required"}
+    if not isinstance(body, dict):
+        return 400, {"error": "Invalid draft"}
+    action = body.get("action")
+    if action not in ("alarm", "monitoring"):
+        return 400, {"error": "Invalid draft action"}
+    ids = body.get("systems")
+    if not isinstance(ids, list) or not 1 <= len(ids) <= 100 or any(not isinstance(i, str) or not i or len(i)>100 for i in ids) or len(ids)!=len(set(ids)):
+        return 400, {"error": "Invalid system selection"}
+    if action == "monitoring" and len(ids)!=1:
+        return 400, {"error": "Select one system"}
+    role = str(user.get("role") or "").lower()
+    owner = str(user.get("ownerId") or "").strip()
+    if role != "aem" and not owner:
+        return 403, {"error": "Access denied"}
+    limits = {}
+    for system_id in ids:
+        item = dynamodb_table(SYSTEMS_TABLE_NAME).get_item(Key={"SystemID":system_id},ConsistentRead=True).get("Item")
+        if not item:
+            return 403, {"error":"Access denied"}
+        system = normalize_system(item)
+        if normalize_system_type(system.get("systemType")) != "DHW" or (role!="aem" and not site_belongs_to_owner(get_site_item(system["siteId"]),owner)):
+            return 403, {"error":"Access denied"}
+        # Approval is controlled separately by an authorized engineering process.
+        raw = item.get("ApprovedAlarmLimits")
+        limits[system_id] = None
+        if isinstance(raw,dict) and raw.get("approved") is True:
+            try:
+                fields = [raw[k] for k in ("low_min","low_max","high_min","high_max","max_delay")]
+                if all(type(v) in (int,float,Decimal) for v in fields):
+                    limits[system_id] = ApprovedLimits(*(float(v) for v in fields))
+            except (KeyError,ValueError,TypeError,OverflowError):
+                pass
+    if action == "monitoring":
+        if set(body)!={"action","systems","duration","warning"}:
+            return 400, {"error":"Invalid monitoring draft"}
+        try:
+            preview = monitoring_preview(ids[0],datetime.now(timezone.utc),body["duration"],body["warning"])
+        except ValueError:
+            return 400, {"error":"Invalid monitoring duration or warning"}
+        return 200, {"preview":preview,"saved":False,"activated":False}
+    settings = {k:v for k,v in body.items() if k not in ("action","save")}
+    if "save" in body and type(body["save"]) is not bool:
+        return 400, {"error":"Invalid save request"}
+    errors = validate_group(settings,limits)
+    result = {"valid":not errors,"errors":errors,"saved":False,"activated":False,"recipientOwnershipVerified":False}
+    if body.get("save") is True and not errors:
+        if not owner or not user.get("userId"):
+            return 403, {"error":"Assigned owner and user required"}
+        table_name = os.environ.get("NOVARA_DHW_ALARM_DRAFTS_TABLE","").strip()
+        if not table_name:
+            return 503, {"error":"Alarm storage not configured"}
+        from dhw_alarm_storage import save_inactive_draft
+        result.update(save_inactive_draft(dynamodb_table(table_name),settings,owner,user["userId"],errors))
+    return 200, result
+
+
+def customer_release_gate(method, path, headers):
+    """Opt-in dedicated customer API mode. Deny legacy routes by default."""
+    if os.environ.get("NOVARA_CUSTOMER_RELEASE_ONLY") != "1":
+        return None
+    method = method.upper()
+    path = path.rstrip("/") or "/"
+    allowed = {
+        ("POST", "/api/users/login"), ("GET", "/api/users/session"),
+        ("PUT", "/api/users/preferences/language"),
+        ("GET", "/api/sites"), ("GET", "/api/systems"),
+        ("GET", "/api/readings"), ("POST", "/api/dhw/draft"),
+        ("GET", "/api/health"),
+    }
+    if method == "OPTIONS" or (method,path) in allowed:
+        return None
+    return 403, {"error": "Route unavailable in customer release"}
+
+
 def route_request(
     method: str,
     path: str,
@@ -5538,6 +5656,17 @@ def route_request(
     while "//" in normalized:
         normalized = normalized.replace("//", "/")
     normalized = normalized.rstrip("/") or "/"
+    denied = customer_release_gate(method, normalized, headers)
+    if denied:
+        return denied
+    if normalized == "/api/dhw/draft":
+        if method != "POST":
+            return 405, {"error":"Method not allowed"}
+        return handle_dhw_draft_request(body,headers=headers)
+    if normalized in ("/api/users/preferences/language", "/users/preferences/language"):
+        if method != "PUT":
+            return 405, {"error": "Method not allowed"}
+        return handle_language_preference(body, headers=headers)
     if normalized.endswith("/api/pool/recommend") or normalized == "/pool/recommend":
         if method != "POST":
             return 405, {"error": "Method not allowed"}
@@ -5545,7 +5674,7 @@ def route_request(
     if normalized.endswith("/api/readings") or normalized == "/readings":
         if method != "GET":
             return 405, {"error": "Method not allowed"}
-        return handle_readings_request(params)
+        return handle_readings_request(params, headers=headers)
     if normalized.endswith("/api/savings") or normalized == "/savings":
         if method != "GET":
             return 405, {"error": "Method not allowed"}
@@ -5838,6 +5967,9 @@ def handle_lambda_event(event: dict, _context=None) -> dict:
     while "//" in normalized:
         normalized = normalized.replace("//", "/")
     normalized = normalized.rstrip("/") or "/"
+    denied = customer_release_gate(method, normalized, headers)
+    if denied:
+        return api_response(*denied)
 
     # Local-storage photo binary upload (PUT /api/photos/upload/{key}).
     upload_key = _local_upload_key_from_path(normalized)

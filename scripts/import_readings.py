@@ -8,7 +8,7 @@ Expected columns (header names are case-insensitive; aliases accepted):
     T1            — supply temperature °F (aliases: t1, T1 (F), Supply, SupplyTemp)
     T2            — return temperature °F (aliases: t2, T2 (F), Return, ReturnTemp)
 
-  Site / system (column, CLI flag, or filename for Vista Springs):
+  Site / system (column or CLI flag):
     SiteID        — e.g. SITE001 (aliases: Site Id, site_id, Site)
                     or pass --site-id / --default-site-id
     SystemID      — e.g. SYS001 (aliases: System Id, system_id, System)
@@ -24,12 +24,8 @@ Place files under data/readings/ (recommended), then run:
   python3 scripts/import_readings.py data/readings/my_export.csv --execute \\
     --site-id SITE001 --system-id SYS001
 
-Import all Vista Springs DHW exports in one run (DHW-Sys-N → SITE001 / SYS00N):
-
-  python3 scripts/import_readings.py data/readings/vista-springs --dry-run
-  python3 scripts/import_readings.py data/readings/vista-springs --execute
-
-CSV may omit SiteID/SystemID when those flags (or Vista Springs filenames) are provided:
+Import each verified system separately using explicit --site-id and --system-id.
+CSV may omit SiteID/SystemID when those flags are provided:
 
   TimestampUTC,T1,T2,RelayState
   Timestamp (UTC),Relay State,T2 (F),T1 (F)
@@ -38,7 +34,7 @@ DynamoDB keys are SiteID (HASH) + TimestampUTC (RANGE). When SystemID is set,
 TimestampUTC is stored as ``{iso}#{SystemID}`` so multiple systems at the same
 site/time can coexist; the API strips the suffix for charts. SystemID is also
 stored on each item for filtering. By default, existing keys are skipped so
-re-imports are safe. Use --overwrite to replace values.
+re-imports are safe. Overwrite is disabled.
 """
 
 from __future__ import annotations
@@ -273,7 +269,10 @@ def parse_number(value: Any, field: str, *, required: bool = True) -> Decimal | 
     if isinstance(value, bool):
         raise ValueError(f"{field} must be a number")
     try:
-        return Decimal(str(value).strip())
+        number = Decimal(str(value).strip())
+        if not number.is_finite():
+            raise ValueError("nonfinite number")
+        return number
     except (InvalidOperation, ValueError) as exc:
         raise ValueError(f"{field} must be a number (got {value!r})") from exc
 
@@ -589,8 +588,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if not args.dry_run and not args.execute:
-        parser.error("Pass --dry-run or --execute")
+    if args.dry_run == args.execute:
+        parser.error("Pass exactly one of --dry-run or --execute")
+    if args.overwrite:
+        parser.error("Overwrite disabled: existing readings must be preserved")
 
     try:
         site_map = parse_site_map(args.site_map)
@@ -623,18 +624,8 @@ def main(argv: list[str] | None = None) -> int:
 
         file_site = default_site
         file_system = default_system
-        inferred = infer_vista_springs_ids(path)
-        if inferred:
-            inferred_site, inferred_system = inferred
-            if not file_site:
-                file_site = inferred_site
-            if not file_system:
-                file_system = inferred_system
-
-        print(f"Reading {path} …")
-        if inferred and (file_site or file_system):
-            print(f"  mapped → SiteID={file_site} SystemID={file_system}")
-
+        # Never infer property or system from an ambiguous export filename.
+        print("Reading input file …")
         try:
             items, errors = parse_items(
                 path,
@@ -650,6 +641,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {err}", file=sys.stderr)
         if len(errors) > 20:
             print(f"  … and {len(errors) - 20} more row errors", file=sys.stderr)
+        if any(not item.get("SystemID") or
+               (file_site and item["SiteID"] != file_site) or
+               (file_system and item.get("SystemID") != file_system)
+               for item in items):
+            errors.append("missing or conflicting explicit system mapping")
         if errors:
             had_errors = True
         print(f"  parsed {len(items)} row(s), {len(errors)} error(s)")
@@ -659,6 +655,16 @@ def main(argv: list[str] | None = None) -> int:
         print("No valid readings to import.")
         return 1 if had_errors else 0
 
+    if had_errors:
+        print("Import blocked: input validation failed.")
+        return 1
+    seen = {}
+    for item in all_items:
+        key = (item["SiteID"], item["TimestampUTC"])
+        if key in seen and seen[key] != item:
+            print("Import blocked: conflicting duplicate readings.")
+            return 1
+        seen[key] = item
     unique_items, file_dupes = dedupe_items(all_items)
     if file_dupes:
         print(f"Collapsed {file_dupes} duplicate key(s) within input (kept last).")
@@ -689,7 +695,14 @@ def main(argv: list[str] | None = None) -> int:
         print("[DRY-RUN] No writes performed.")
         return 1 if had_errors else 0
 
+    if not default_site or not default_system:
+        parser.error("Execution requires explicit --site-id and --system-id")
     sanitize_aws_env()
+    from novara_api import get_system_item
+    system = get_system_item(default_system)
+    if not system or system.get("siteId") != default_site:
+        print("Import blocked: database system/site assignment not verified.")
+        return 1
     if args.table == TABLE_NAME:
         ensure_readings_table()
     table = dynamodb_resource().Table(args.table)

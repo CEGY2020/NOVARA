@@ -1,0 +1,127 @@
+name: NOVARA AWS connection verification
+on:
+  push:
+    branches: ['development/dhw-customer-release-v1']
+    paths: ['.github/workflows/dhw-aws-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/development/dhw-customer-release-v1'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify OIDC identity claims (no token output)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+            const expected = 'repo:CEGY2020@61029622/NOVARA@1319562959:ref:refs/heads/development/dhw-customer-release-v1';
+            core.info('Issuer matches: ' + (claims.iss === 'https://token.actions.githubusercontent.com'));
+            core.info('Audience matches: ' + (claims.aud === 'sts.amazonaws.com'));
+            core.info('Subject matches: ' + (claims.sub === expected));
+            core.info('Repository matches: ' + (claims.repository === 'CEGY2020/NOVARA'));
+            core.info('Branch matches: ' + (claims.ref === 'refs/heads/development/dhw-customer-release-v1'));
+            if (claims.sub !== expected || claims.aud !== 'sts.amazonaws.com' || claims.iss !== 'https://token.actions.githubusercontent.com') core.setFailed('Unexpected OIDC identity');
+      - name: Obtain temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::869190334143:role/NOVARA-GitHub-Development
+          aws-region: us-west-2
+          role-duration-seconds: 900
+          retry-max-attempts: 2
+          mask-aws-account-id: true
+      - name: Check table availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          for table in NOVARAReadings NOVARASites NOVARASystems NOVARAUsers; do
+            status=$(aws dynamodb describe-table --table-name "$table" --query 'Table.TableStatus' --output text)
+            test "$status" = ACTIVE
+            printf '%s: ACTIVE\n' "$table"
+          done
+      - name: Verify database key structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import subprocess
+          expected = {
+              "NOVARAReadings": {"HASH": "SiteID", "RANGE": "TimestampUTC"},
+              "NOVARASites": {"HASH": "SiteID"},
+              "NOVARASystems": {"HASH": "SystemID"},
+              "NOVARAUsers": {"HASH": "UserID"},
+          }
+          for name, keys in expected.items():
+              raw = subprocess.check_output(["aws", "dynamodb", "describe-table", "--table-name", name, "--query", "Table.{KeySchema:KeySchema,AttributeDefinitions:AttributeDefinitions}", "--output", "json"], text=True)
+              info = json.loads(raw)
+              actual = {entry["KeyType"]: entry["AttributeName"] for entry in info["KeySchema"]}
+              types = {entry["AttributeName"]: entry["AttributeType"] for entry in info["AttributeDefinitions"]}
+              if actual != keys or any(types.get(k) != "S" for k in keys.values()):
+                  raise SystemExit(name + ": unexpected key schema; review privately")
+              print(name + ": expected string key schema verified")
+          PY
+      - name: Verify restricted inventory read access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import subprocess
+          for table, fields in [
+              ("NOVARASites", ["SiteID", "SiteName"]),
+              ("NOVARASystems", ["SystemID", "SiteID", "SystemName", "SystemType", "Status", "EquipmentCount"]),
+          ]:
+              names = {"#f"+str(i): field for i, field in enumerate(fields)}
+              result = subprocess.run([
+                  "aws", "dynamodb", "scan", "--table-name", table,
+                  "--select", "SPECIFIC_ATTRIBUTES",
+                  "--projection-expression", ",".join(names),
+                  "--expression-attribute-names", json.dumps(names),
+                  "--limit", "1", "--no-paginate", "--output", "json"
+              ], capture_output=True, text=True)
+              if result.returncode:
+                  raise SystemExit(table + ": restricted read failed")
+              payload = json.loads(result.stdout)
+              if any(set(item) - set(fields) for item in payload.get("Items", [])):
+                  raise SystemExit(table + ": unexpected attributes returned")
+              print(table + ": restricted read verified")
+          PY
+      - name: Verify expected DHW inventory without customer details in logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import subprocess
+          def inventory(table, fields):
+              names = {"#f"+str(i): field for i, field in enumerate(fields)}
+              result = subprocess.run(["aws","dynamodb","scan","--table-name",table,
+                  "--select","SPECIFIC_ATTRIBUTES","--projection-expression",",".join(names),
+                  "--expression-attribute-names",json.dumps(names),"--output","json"],
+                  capture_output=True,text=True)
+              if result.returncode:
+                  raise SystemExit("Inventory read failed; no records logged")
+              return json.loads(result.stdout).get("Items",[])
+          def val(row, key):
+              field = row.get(key,{})
+              return field.get("S",field.get("N",""))
+          sites = inventory("NOVARASites",["SiteID","SiteName"])
+          systems = inventory("NOVARASystems",["SystemID","SiteID","SystemName","SystemType","Status","EquipmentCount"])
+          def norm(s):
+              return "".join(ch for ch in str(s).lower() if ch.isalnum())
+          # Customer names are not written to the repository or workflow logs.
+          # Only check generic structural invariants here.
+          ids = [val(s,"SiteID") for s in sites]
+          known = set(ids)
+          dhw = [s for s in systems if norm(val(s,"SystemType")) in ("dhw","domestichotwater")]
+          dangling = [s for s in dhw if val(s,"SiteID") not in known]
+          if dangling:
+              raise SystemExit("DHW inventory contains orphaned site references")
+          if not dhw:
+              raise SystemExit("No DHW systems recognized by current type mapping")
+          print("DHW inventory referential integrity verified; customer-specific reconciliation requires private review")
+          PY
