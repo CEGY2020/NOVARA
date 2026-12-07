@@ -5557,6 +5557,58 @@ def handle_language_preference(body, *, headers=None):
     return 200, {"language": body["language"]}
 
 
+def handle_dhw_draft_request(body, *, headers=None):
+    """Validate an authorized draft only. Never persists or sends commands."""
+    from dhw_alert_workflow import validate_group, monitoring_preview
+    from dhw_monitoring_policy import ApprovedLimits
+    from decimal import Decimal
+    user, error = optional_auth_user(headers)
+    if error or not user:
+        return 401, {"error": "Authentication required"}
+    if not isinstance(body, dict):
+        return 400, {"error": "Invalid draft"}
+    action = body.get("action")
+    if action not in ("alarm", "monitoring"):
+        return 400, {"error": "Invalid draft action"}
+    ids = body.get("systems")
+    if not isinstance(ids, list) or not 1 <= len(ids) <= 100 or any(not isinstance(i, str) or not i or len(i)>100 for i in ids) or len(ids)!=len(set(ids)):
+        return 400, {"error": "Invalid system selection"}
+    if action == "monitoring" and len(ids)!=1:
+        return 400, {"error": "Select one system"}
+    role = str(user.get("role") or "").lower()
+    owner = str(user.get("ownerId") or "").strip()
+    if role != "aem" and not owner:
+        return 403, {"error": "Access denied"}
+    limits = {}
+    for system_id in ids:
+        item = dynamodb_table(SYSTEMS_TABLE_NAME).get_item(Key={"SystemID":system_id},ConsistentRead=True).get("Item")
+        if not item:
+            return 403, {"error":"Access denied"}
+        system = normalize_system(item)
+        if normalize_system_type(system.get("systemType")) != "DHW" or (role!="aem" and not site_belongs_to_owner(get_site_item(system["siteId"]),owner)):
+            return 403, {"error":"Access denied"}
+        # Approval is controlled separately by an authorized engineering process.
+        raw = item.get("ApprovedAlarmLimits")
+        limits[system_id] = None
+        if isinstance(raw,dict) and raw.get("approved") is True:
+            try:
+                fields = [raw[k] for k in ("low_min","low_max","high_min","high_max","max_delay")]
+                if all(type(v) in (int,float,Decimal) for v in fields):
+                    limits[system_id] = ApprovedLimits(*(float(v) for v in fields))
+            except (KeyError,ValueError,TypeError,OverflowError):
+                pass
+    if action == "monitoring":
+        if set(body)!={"action","systems","duration","warning"}:
+            return 400, {"error":"Invalid monitoring draft"}
+        try:
+            preview = monitoring_preview(ids[0],datetime.now(timezone.utc),body["duration"],body["warning"])
+        except ValueError:
+            return 400, {"error":"Invalid monitoring duration or warning"}
+        return 200, {"preview":preview,"saved":False,"activated":False}
+    errors = validate_group({k:v for k,v in body.items() if k!="action"},limits)
+    return 200, {"valid":not errors,"errors":errors,"saved":False,"activated":False,"recipientOwnershipVerified":False}
+
+
 def route_request(
     method: str,
     path: str,
@@ -5574,6 +5626,10 @@ def route_request(
     while "//" in normalized:
         normalized = normalized.replace("//", "/")
     normalized = normalized.rstrip("/") or "/"
+    if normalized == "/api/dhw/draft":
+        if method != "POST":
+            return 405, {"error":"Method not allowed"}
+        return handle_dhw_draft_request(body,headers=headers)
     if normalized in ("/api/users/preferences/language", "/users/preferences/language"):
         if method != "PUT":
             return 405, {"error": "Method not allowed"}
