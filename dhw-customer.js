@@ -11,6 +11,8 @@ function tr(s){return lang==="es"?(translations[s]||s):s}
 function labels(){
  document.documentElement.lang=lang;
  selector.value=lang;
+ document.getElementById("alert-link").textContent=lang==="es"?"Alertas":"Alert";
+ document.getElementById("assist-link").textContent=lang==="es"?"Monitoreo y asistencia":"Monitoring & Assist";
  document.getElementById("subtitle").textContent=lang==="es"?"Agua caliente sanitaria — panel del cliente":"Domestic hot water — customer dashboard";
  document.getElementById("refresh").textContent=lang==="es"?"Actualizar":"Refresh";
  document.getElementById("logout").textContent=lang==="es"?"Cerrar sesión":"Sign out";
@@ -41,7 +43,7 @@ async function load(){
   let count=0;const jobs=[];
   for(const {site,systems:rows} of groups.values()){
    if(!rows.length)continue;
-   const section=node("section","",root);node("h2",site.name||site.siteId,section);
+   const section=node("section","",root);node("h2",site.siteName||site.name||site.siteId,section);
    for(const s of rows){
     count++;const row=node("article","",section),left=node("div","",row),right=node("div","",row);
     const link=node("a",s.systemName||s.systemId,left);
