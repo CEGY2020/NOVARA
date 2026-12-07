@@ -13,6 +13,16 @@
   var SITE_ID = queryParam("siteId", "");
   var SYSTEM_ID = queryParam("systemId", "");
   var chart = null;
+  var lang = "en";
+  function tr(en, es) { return lang === "es" ? es : en; }
+  function localize() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-es]").forEach(function(el) {
+      if (!el.dataset.en) el.dataset.en = el.textContent;
+      el.textContent = tr(el.dataset.en, el.dataset.es);
+    });
+    canvas.setAttribute("aria-label", tr("Temperature trends chart", "Gráfico de temperaturas"));
+  }
   var statusEl = document.getElementById("system-last-update");
   var chartStatusEl = document.getElementById("chart-status");
   var canvas = document.getElementById("temperature-trends-chart");
@@ -29,10 +39,10 @@
   }
 
   function formatLastUpdate(iso) {
-    if (!iso) return "No readings in range";
+    if (!iso) return tr("No readings in range","Sin lecturas en el período");
     var date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleString(undefined, {
+    return date.toLocaleString(lang === "es" ? "es-US" : "en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -82,7 +92,7 @@
         labels: labels,
         datasets: [
           {
-            label: "Supply (T1) °F",
+            label: tr("Supply (T1) °F","Suministro (T1) °F"),
             data: supply,
             borderColor: "#1785ad",
             backgroundColor: "rgba(23, 133, 173, 0.12)",
@@ -93,7 +103,7 @@
             fill: false,
           },
           {
-            label: "Return (T2) °F",
+            label: tr("Return (T2) °F","Retorno (T2) °F"),
             data: ret,
             borderColor: "#d97706",
             backgroundColor: "rgba(217, 119, 6, 0.10)",
@@ -157,7 +167,7 @@
                 var label = this.getLabelForValue(value);
                 var date = new Date(label);
                 if (Number.isNaN(date.getTime())) return label;
-                return date.toLocaleString(undefined, {
+                return date.toLocaleString(lang === "es" ? "es-US" : "en-US", {
                   month: "short",
                   day: "numeric",
                   hour: "numeric",
@@ -171,7 +181,7 @@
           y: {
             title: {
               display: true,
-              text: "Temperature (°F)",
+              text: tr("Temperature (°F)","Temperatura (°F)"),
             },
             grid: {
               color: "rgba(15, 45, 58, 0.08)",
@@ -183,7 +193,7 @@
   }
 
   function loadReadings(days) {
-    setChartStatus("Loading readings…", false);
+    setChartStatus(tr("Loading readings…","Cargando lecturas…"), false);
     rangeButtons.forEach(function (btn) {
       btn.disabled = true;
     });
@@ -192,18 +202,20 @@
     var request = Promise.resolve().then(function () {
       if (!SITE_ID || !SYSTEM_ID || !api || !window.NovaraAuth || !NovaraAuth.getToken())
         throw new Error("Sign in and select an assigned system.");
-      return api.getSession().then(function () {
+      return api.getSession().then(function (session) {
+        lang = session.user && session.user.language === "es" ? "es" : "en";
+        localize();
         return Promise.all([api.getSites(), api.getSystems()]);
       }).then(function (results) {
         var site = (results[0].sites || []).find(function(s){return s.siteId === SITE_ID;});
         var system = (results[1].systems || []).find(function(s){return s.siteId === SITE_ID && s.systemId === SYSTEM_ID;});
         if (!site || !system) throw new Error("System access unavailable.");
         var heading = document.querySelector(".page-panel h3");
-        if (heading) heading.textContent = (site.name || site.siteId) + " — " + (system.systemName || system.systemId);
+        if (heading) heading.textContent = (site.siteName || site.name || site.siteId) + " — " + (system.systemName || system.systemId);
         var selected = document.getElementById("selected-site");
         if (selected) selected.textContent = site.siteId;
         var condition = document.querySelector(".detail-meta span");
-        if (condition) condition.textContent = /offline/i.test(system.status || "") ? "Offline — recorded status" : "Equipment operation unverified";
+        if (condition) condition.textContent = /offline/i.test(system.status || "") ? tr("Offline — recorded status","Fuera de línea — estado registrado") : tr("Equipment operation unverified","Funcionamiento sin verificar");
         return api.getReadings(SITE_ID, days, SYSTEM_ID);
       });
     });
@@ -212,7 +224,7 @@
       .then(function (data) {
         var points = (data && data.points) || [];
         if (statusEl) {
-          statusEl.textContent = relativeFromNow(data.lastUpdate);
+          statusEl.textContent = formatLastUpdate(data.lastUpdate);
           statusEl.title = data.lastUpdate ? formatLastUpdate(data.lastUpdate) : "";
         }
         renderChart(points);
@@ -220,27 +232,24 @@
           "SiteID " + SITE_ID + (SYSTEM_ID ? " · SystemID " + SYSTEM_ID : "");
         if (!points.length) {
           setChartStatus(
-            "No readings found for " + scopeLabel + " in this range.",
+            tr("No readings found for ","Sin lecturas para ") + scopeLabel + tr(" in this range."," en este período."),
             false
           );
         } else {
           setChartStatus(
             points.length +
-              " points · " +
+              " "+tr("points","lecturas")+" · " +
               scopeLabel +
-              " · last " +
-              days +
-              " day" +
-              (days === 1 ? "" : "s"),
+              " · " + tr("last ","últimos ") + days + tr(" days"," días"),
             false
           );
         }
       })
       .catch(function (err) {
         renderChart([]);
-        setChartStatus(err.message || "Failed to load readings", true);
+        setChartStatus(tr("Unable to load authorized readings","No se pudieron cargar las lecturas autorizadas"), true);
         if (statusEl) {
-          statusEl.textContent = "unavailable";
+          statusEl.textContent = tr("Unavailable","No disponible");
           statusEl.title = "";
         }
       })
