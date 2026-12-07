@@ -17,8 +17,8 @@
   <main class="main-content">
     <header class="topbar">
       <div>
-        <h2>System Detail</h2>
-        <p><a class="inline-link" href="systems.html">← Back to Systems</a></p>
+        <h2 data-es="Detalle del sistema">System Detail</h2>
+        <p><a class="inline-link" href="dhw-customer.html" data-es="← Volver al panel">← Back to Dashboard</a></p>
       </div>
       <div id="user-profile-root"></div>
     </header>
@@ -26,26 +26,26 @@
     <section class="page-panel">
       <h3>Domestic Hot Water — Selected System</h3>
       <p class="detail-meta">
-        <strong>Status:</strong> <span>Equipment operation unverified</span>
-        &nbsp;|&nbsp; SiteID: <code id="selected-site">—</code>
-        &nbsp;|&nbsp; Last update: <span id="system-last-update">Loading…</span>
+        <strong data-es="Estado:">Status:</strong> <span>Equipment operation unverified</span>
+        &nbsp;|&nbsp; <span data-es="ID de propiedad:">SiteID:</span> <code id="selected-site">—</code>
+        &nbsp;|&nbsp; <span data-es="Última lectura:">Last stored reading:</span> <span id="system-last-update">Loading…</span>
       </p>
     </section>
 
     <section class="page-panel">
       <div class="panel-heading">
         <div>
-          <h3>Temperature Trends</h3>
-          <p>Supply (T1) and return (T2) from NOVARAReadings. Click and drag on the chart to zoom.</p>
+          <h3 data-es="Tendencias de temperatura">Temperature Trends</h3>
+          <p data-es="Suministro (T1) y retorno (T2). Arrastre sobre el gráfico para ampliar.">Supply (T1) and return (T2) from NOVARAReadings. Click and drag on the chart to zoom.</p>
         </div>
         <div class="range-controls">
-          <button class="range-btn" type="button" data-days="3">Last 3 Days</button>
-          <button class="range-btn active" type="button" data-days="7">Last 7 Days</button>
-          <button class="range-btn" type="button" data-days="30">Last 30 Days</button>
-          <button class="range-btn" type="button" id="chart-reset-zoom">Reset zoom</button>
+          <button class="range-btn" type="button" data-days="3" data-es="Últimos 3 días">Last 3 Days</button>
+          <button class="range-btn active" type="button" data-days="7" data-es="Últimos 7 días">Last 7 Days</button>
+          <button class="range-btn" type="button" data-days="30" data-es="Últimos 30 días">Last 30 Days</button>
+          <button class="range-btn" type="button" id="chart-reset-zoom" data-es="Restablecer zoom">Reset zoom</button>
         </div>
       </div>
-      <p id="chart-status" class="chart-status" aria-live="polite">Loading readings…</p>
+      <p data-es="Solo datos históricos; conexión en tiempo real sin verificar.">Stored historical data only; live connection unverified.</p><p id="chart-status" class="chart-status" aria-live="polite">Loading readings…</p>
       <div class="chart-wrap">
         <canvas id="temperature-trends-chart" aria-label="Temperature trends chart"></canvas>
       </div>
@@ -56,7 +56,7 @@
 <script src="api-config.js?v=chart-zoom-1"></script>
 <script src="auth.js"></script>
 <script src="api-client.js?v=chart-zoom-1"></script>
-<script src="nav.js?v=20261003-top"></script>
-<script src="temperature-trends.js?v=dhw-secure-2"></script>
+
+<script src="temperature-trends.js?v=dhw-bilingual-3"></script>
 </body>
 </html>
