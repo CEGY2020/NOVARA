@@ -46,15 +46,17 @@ async function load(){
     count++;const row=node("article","",section),left=node("div","",row),right=node("div","",row);
     const link=node("a",s.systemName||s.systemId,left);
     link.href="system-detail.html?"+new URLSearchParams({siteId:s.siteId,systemId:s.systemId});
+    node("small",(lang==="es"?"Calentadores: ":"Water heaters: ")+(Number.isInteger(s.equipmentCount)?s.equipmentCount:"—"),left);
     const reported=/offline/i.test(s.status||"");
     node("small",reported?tr("Offline — recorded status; equipment operation unverified"):tr("Equipment operation unverified"),left);
     const detail=node("span",tr("Loading historical readings…"),right);
     jobs.push(async()=>{try{
      const data=await api.getReadings(s.siteId,3,s.systemId);
      if(run!==generation)return;
-     const points=data.points||[], last=points[points.length-1];
+     const points=Array.isArray(data.points)?data.points:[], last=points[points.length-1];
      detail.textContent=last?tr("Supply ")+temperature(last.t1)+tr(" | Return ")+temperature(last.t2):tr("No recent readings available");
      const stamp=Date.parse(data.lastUpdate||"");
+     if(Number.isFinite(stamp)&&Date.now()-stamp>30*60000)node("small",lang==="es"?"Lectura antigua — comunicación no verificada":"Stale reading — communication not verified",right);
      node("small",Number.isFinite(stamp)?tr("Last stored reading: ")+new Date(stamp).toLocaleString(lang==="es"?"es-US":"en-US")+tr(" — historical, not live"):tr("Data timestamp unavailable"),right);
     }catch(e){if(run===generation)detail.textContent=tr("Readings unavailable")}});
    }
