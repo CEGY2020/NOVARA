@@ -5609,6 +5609,24 @@ def handle_dhw_draft_request(body, *, headers=None):
     return 200, {"valid":not errors,"errors":errors,"saved":False,"activated":False,"recipientOwnershipVerified":False}
 
 
+def customer_release_gate(method, path, headers):
+    """Opt-in dedicated customer API mode. Deny legacy routes by default."""
+    if os.environ.get("NOVARA_CUSTOMER_RELEASE_ONLY") != "1":
+        return None
+    method = method.upper()
+    path = path.rstrip("/") or "/"
+    allowed = {
+        ("POST", "/api/users/login"), ("GET", "/api/users/session"),
+        ("PUT", "/api/users/preferences/language"),
+        ("GET", "/api/sites"), ("GET", "/api/systems"),
+        ("GET", "/api/readings"), ("POST", "/api/dhw/draft"),
+        ("GET", "/api/health"),
+    }
+    if method == "OPTIONS" or (method,path) in allowed:
+        return None
+    return 403, {"error": "Route unavailable in customer release"}
+
+
 def route_request(
     method: str,
     path: str,
@@ -5626,6 +5644,9 @@ def route_request(
     while "//" in normalized:
         normalized = normalized.replace("//", "/")
     normalized = normalized.rstrip("/") or "/"
+    denied = customer_release_gate(method, normalized, headers)
+    if denied:
+        return denied
     if normalized == "/api/dhw/draft":
         if method != "POST":
             return 405, {"error":"Method not allowed"}
@@ -5934,6 +5955,9 @@ def handle_lambda_event(event: dict, _context=None) -> dict:
     while "//" in normalized:
         normalized = normalized.replace("//", "/")
     normalized = normalized.rstrip("/") or "/"
+    denied = customer_release_gate(method, normalized, headers)
+    if denied:
+        return api_response(*denied)
 
     # Local-storage photo binary upload (PUT /api/photos/upload/{key}).
     upload_key = _local_upload_key_from_path(normalized)
