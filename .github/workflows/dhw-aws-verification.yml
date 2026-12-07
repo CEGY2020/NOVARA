@@ -64,3 +64,29 @@ jobs:
                   raise SystemExit(name + ": unexpected key schema; review privately")
               print(name + ": expected string key schema verified")
           PY
+      - name: Verify restricted inventory read access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import subprocess
+          for table, fields in [
+              ("NOVARASites", ["SiteID", "SiteName"]),
+              ("NOVARASystems", ["SystemID", "SiteID", "SystemName", "SystemType", "Status", "EquipmentCount"]),
+          ]:
+              names = {"#f"+str(i): field for i, field in enumerate(fields)}
+              result = subprocess.run([
+                  "aws", "dynamodb", "scan", "--table-name", table,
+                  "--select", "SPECIFIC_ATTRIBUTES",
+                  "--projection-expression", ",".join(names),
+                  "--expression-attribute-names", json.dumps(names),
+                  "--limit", "1", "--no-paginate", "--output", "json"
+              ], capture_output=True, text=True)
+              if result.returncode:
+                  raise SystemExit(table + ": restricted read failed")
+              payload = json.loads(result.stdout)
+              if any(set(item) - set(fields) for item in payload.get("Items", [])):
+                  raise SystemExit(table + ": unexpected attributes returned")
+              print(table + ": restricted read verified")
+          PY
