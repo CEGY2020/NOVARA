@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from decimal import Decimal
 from urllib.parse import parse_qs
 
@@ -195,6 +196,10 @@ def _enrich_lead_list(response: dict) -> dict:
 
 def handler(event, context):
     event = event or {}
+    if os.environ.get("NOVARA_CUSTOMER_RELEASE_ONLY") == "1":
+        if event.get("source") == "aws.events" or event.get("detail-type") == "Scheduled Event":
+            return novara_api.api_response(403, {"error":"Scheduled actions disabled"})
+        return novara_api.handle_lambda_event(event, context)
 
     if event.get("source") == "aws.events" or event.get("detail-type") == "Scheduled Event":
         return sales_reports.send_daily_reports(force=False)
