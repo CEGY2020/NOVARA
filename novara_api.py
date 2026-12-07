@@ -5605,8 +5605,20 @@ def handle_dhw_draft_request(body, *, headers=None):
         except ValueError:
             return 400, {"error":"Invalid monitoring duration or warning"}
         return 200, {"preview":preview,"saved":False,"activated":False}
-    errors = validate_group({k:v for k,v in body.items() if k!="action"},limits)
-    return 200, {"valid":not errors,"errors":errors,"saved":False,"activated":False,"recipientOwnershipVerified":False}
+    settings = {k:v for k,v in body.items() if k not in ("action","save")}
+    if "save" in body and type(body["save"]) is not bool:
+        return 400, {"error":"Invalid save request"}
+    errors = validate_group(settings,limits)
+    result = {"valid":not errors,"errors":errors,"saved":False,"activated":False,"recipientOwnershipVerified":False}
+    if body.get("save") is True and not errors:
+        if not owner or not user.get("userId"):
+            return 403, {"error":"Assigned owner and user required"}
+        table_name = os.environ.get("NOVARA_DHW_ALARM_DRAFTS_TABLE","").strip()
+        if not table_name:
+            return 503, {"error":"Alarm storage not configured"}
+        from dhw_alarm_storage import save_inactive_draft
+        result.update(save_inactive_draft(dynamodb_table(table_name),settings,owner,user["userId"],errors))
+    return 200, result
 
 
 def customer_release_gate(method, path, headers):
