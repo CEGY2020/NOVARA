@@ -376,6 +376,12 @@ Resources:
             ApiId: !Ref NovaraHttpApi
             Path: /api/users/session
             Method: GET
+        DhwDraft:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref NovaraHttpApi
+            Path: /api/dhw/draft
+            Method: POST
         UsersLanguagePreference:
           Type: HttpApi
           Properties:
