@@ -98,7 +98,13 @@
         !/^(inactive|archived|former|closed)$/.test(status);
     }).sort(function(a,b){return String(a.CompanyName||"").localeCompare(String(b.CompanyName||""));});
   }
-  function dhwStartLink(app) { return app === "DHW" ? '<a href="dhw-overview.html?application=DHW"><strong>DHW Overview / Introducción</strong><span class="menu-definition">Explore DHW features and choose English or Español.</span></a>' : ""; }
+  function overviewHref(app) { return app==="DHW"?"dhw-overview.html?application=DHW":"application-overview.html?application="+encodeURIComponent(app); }
+  function dhwStartLink(app) { return '<a href="'+overviewHref(app)+'"><strong>'+escapeText(app==='Pool'?'Pools':app)+' Overview / Introducción</strong><span class="menu-definition">Open the application menu / Abrir el menú.</span></a>'; }
+  function navLanguage(){try{return sessionStorage.getItem("novaraLanguage")==="es"?"es":"en";}catch(e){return "en";}}
+  function translateNav(root,lang){root.querySelectorAll("[data-en][data-es]").forEach(function(el){el.textContent=el.getAttribute("data-"+lang);});root.querySelectorAll("[data-title-en][data-title-es]").forEach(function(el){el.title=el.getAttribute("data-title-"+lang);});var choice=root.querySelector("#novara-language");if(choice)choice.value=lang; }
+  function applyLanguage(lang){lang=lang==="es"?"es":"en";try{sessionStorage.setItem("novaraLanguage",lang);}catch(e){}document.documentElement.lang=lang;window.dispatchEvent(new CustomEvent("novara-language-change",{detail:lang}));}
+  function plainNavLink(en,es,href,active,descEn,descEs){return '<a href="'+escapeText(href)+'" data-en="'+escapeText(en)+'" data-es="'+escapeText(es)+'" data-title-en="'+escapeText(descEn)+'" data-title-es="'+escapeText(descEs)+'" title="'+escapeText(descEn)+'"'+(active?' aria-current="page"':'')+'>'+escapeText(en)+'</a>';}
+
   function setupCustomerMenus(root) {
     var request;
     function records(){
@@ -173,8 +179,8 @@
     document.body.classList.add("top-navigation-layout");
     root.className="app-navigation";
     root.setAttribute("aria-label","Platform navigation");
-    var css=document.createElement("link");css.rel="stylesheet";css.href="navigation.css?v=20261004-customers";document.head.appendChild(css);
-    if(currentPage!=="leads"&&currentPage!=="restaurant"&&currentPage!=="rhw-portal"&&currentPage!=="dhw-overview"){
+    var css=document.createElement("link");css.rel="stylesheet";css.href="navigation.css?v=20261212-navigation-standard-3";document.head.appendChild(css);
+    if(currentPage!=="leads"&&currentPage!=="restaurant"&&currentPage!=="rhw-portal"&&currentPage!=="dhw-overview"&&currentPage!=="application-overview"){
       ["novara-ui-standard.css","submenu-lists.css?v=20261003"].forEach(function(href){if(href.indexOf("novara-ui")===0&&document.querySelector('link[href^="novara-ui-standard"]'))return;var style=document.createElement("link");style.rel="stylesheet";style.href=href;document.head.appendChild(style);});
       var listTools=document.createElement("script");listTools.src="submenu-lists.js?v=20261003";document.head.appendChild(listTools);
     }
@@ -184,16 +190,18 @@
     document.body.setAttribute("data-wave",waveMap[application]||pageWaves[currentPage]||"3");
     var waveStyle=document.createElement("link");waveStyle.rel="stylesheet";waveStyle.href="platform-waves.css?v=20261003";document.head.appendChild(waveStyle);
     var mainMenuHref=currentUser?({aem:"dashboard.html",owner:"owner-home.html",mgmt:"mgmt-home.html",contractor:"contractor-home.html",sales:"sales-home.html"}[role]||"dashboard.html"):"index.html";
-    var spanish=false;try{spanish=sessionStorage.getItem("novaraLanguage")==="es";}catch(e){}
-    var mainMenuLink='<a class="main-menu-link" href="'+mainMenuHref+'" data-en="Main Menu" data-es="Menú principal">'+(spanish?"Menú principal":"Main Menu")+'</a>';
+    var spanish=navLanguage()==="es";
+    var mainMenuLink=plainNavLink("Main Menu","Menú principal",mainMenuHref,false,"Return to your main dashboard","Volver al panel principal");
+    var descriptions={RHW:["Restaurant Hot Water","Agua caliente para restaurantes"],DHW:["Domestic Hot Water","Agua caliente sanitaria"],HVAC:["Heating, ventilation and air conditioning","Calefacción, ventilación y aire acondicionado"],Pool:["Swimming pool heating","Calefacción de piscinas"]};
     var menus=APPLICATIONS.map(function(app){
-      if(app==="DHW") return '<div class="dhw-nav-split" style="display:flex;align-items:center;flex:0 0 auto"><a href="dhw-overview.html?application=DHW" style="display:block;padding:8px 4px 8px 9px;font:600 16px Arial;color:#000;text-decoration:none;white-space:nowrap" '+(application==="DHW"||currentPage==="dhw-overview"?'aria-current="page"':"")+' title="DHW main menu">DHW</a><details class="application-menu dhw-customer-dropdown" data-customer-app="DHW"><summary aria-label="DHW customers" title="DHW customers" style="padding:8px 9px 8px 0"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">DHW customers</span></summary><div class="navigation-dropdown"><p class="customer-menu-message">Loading customers…</p></div></details></div>';
-      return '<details class="application-menu" data-customer-app="'+app+'"'+(application===app?' data-active="true"':'')+'><summary>'+(app==="Pool"?"Pools":app)+'</summary><div class="navigation-dropdown"><p class="customer-menu-message">Loading customers…</p></div></details>';
+      var desc=descriptions[app],label=app==="Pool"?"Pools":app,es=app==="Pool"?"Piscinas":app;
+      return '<div class="app-nav-split">'+plainNavLink(label,es,overviewHref(app),application===app,desc[0],desc[1])+'<details class="application-menu app-customer-dropdown" data-customer-app="'+app+'"><summary aria-label="'+app+' customers" title="'+app+' customers / Clientes"><span class="app-nav-sr">'+app+' customers</span></summary><div class="navigation-dropdown"><p class="customer-menu-message">Loading customers…</p></div></details></div>';
     }).join("");
     var customers=NAV_ITEMS.some(function(item){return item.id==="companies"});
     var leads=NAV_ITEMS.some(function(item){return item.id==="leads"||item.id==="sales-leads"});
     var utilityItems=NAV_ITEMS.filter(function(item){return ["sites","systems","owners","mgmt-companies","companies","leads","sales-leads","alarms"].indexOf(item.id)<0});
-    root.innerHTML='<a class="platform-brand" href="'+(window.NovaraRole?NovaraRole.getHomeForRole(role):"dashboard.html")+'" aria-label="Optima ProLink home"><img src="images/optima-prolink-logo-clean.svg" alt="Optima ProLink"></a><nav aria-label="Main menu">'+mainMenuLink+menus+(customers?definitionMenu("Customers","companies.html",currentPage==="companies"||currentPage==="contacts"):'')+(leads?definitionMenu("Leads","leads.html",currentPage==="leads"):'')+definitionMenu("User Guide","user-guide.html",currentPage==="user-guide")+'</nav>'+(utilityItems.length?'<details class="application-menu account-menu"><summary aria-label="User account"><svg class="account-bust" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M3 22v-3a9 9 0 0 1 18 0v3z"></path></svg></summary><div class="navigation-dropdown">'+utilityItems.map(dropdownLink).join("")+'</div></details>':'');
+    root.innerHTML='<a class="platform-brand" href="'+(window.NovaraRole?NovaraRole.getHomeForRole(role):"dashboard.html")+'" aria-label="Optima ProLink home"><img src="images/optima-prolink-logo-clean.svg" alt="Optima ProLink"></a><nav aria-label="Main menu">'+mainMenuLink+menus+(customers?plainNavLink("Customers","Clientes","application-overview.html?section=customers",currentPage==="companies"||currentPage==="contacts","Find and manage customers, sites and contacts","Administrar clientes, sitios y contactos"):'')+(leads?plainNavLink("Leads","Prospectos","application-overview.html?section=leads",currentPage==="leads","Manage sales leads and opportunities","Administrar prospectos y oportunidades"):'')+plainNavLink("User Guide","Guía de usuario","user-guide.html",currentPage==="user-guide","Instructions and platform help","Instrucciones y ayuda de la plataforma")+'</nav>'+(utilityItems.length?'<details class="application-menu account-menu"><summary aria-label="User account"><svg class="account-bust" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M3 22v-3a9 9 0 0 1 18 0v3z"></path></svg></summary><div class="navigation-dropdown">'+utilityItems.map(dropdownLink).join("")+'</div></details>':'');
+    var language=document.createElement("select");language.id="novara-language";language.className="novara-language";language.setAttribute("aria-label","Language / Idioma");language.innerHTML='<option value="en">English</option><option value="es">Español</option>';root.insertBefore(language,root.querySelector(".account-menu"));language.addEventListener("change",function(){applyLanguage(language.value);});window.addEventListener("novara-language-change",function(e){translateNav(root,e.detail);});translateNav(root,navLanguage());
     setupCustomerMenus(root);
     var account=root.querySelector(".account-menu");
     if(account){
@@ -208,39 +216,18 @@
     }
     var badge=document.createElement("a");badge.id="user-alarm-status";badge.href="active-alarms.html";badge.className="user-alarm-status alarm-unknown";badge.textContent="Checking alarms…";badge.setAttribute("aria-live","polite");root.insertBefore(badge,root.querySelector(".account-menu"));
     var alarmScript=document.createElement("script");alarmScript.src="alarm-status.js?v=20261003";document.head.appendChild(alarmScript);
-    // Mouse hover opens dropdowns; touch and keyboard keep native details controls.
-    root.querySelectorAll(".application-menu").forEach(function(menu){
-      var closeTimer;
-      menu.addEventListener("mouseenter",function(){
-        if(!window.matchMedia("(hover: hover) and (pointer: fine)").matches)return;
-        window.clearTimeout(closeTimer);
-        root.querySelectorAll("details").forEach(function(other){if(other!==menu)other.open=false;});
-        menu.open=true;
-      });
-      menu.addEventListener("mouseleave",function(){
-        if(!window.matchMedia("(hover: hover) and (pointer: fine)").matches)return;
-        closeTimer=window.setTimeout(function(){
-          if(!menu.contains(document.activeElement))menu.open=false;
-        },160);
-      });
-      menu.addEventListener("focusout",function(){
-        window.clearTimeout(closeTimer);
-        closeTimer=window.setTimeout(function(){
-          if(!menu.contains(document.activeElement)&&!menu.matches(":hover"))menu.open=false;
-        },160);
-      });
-    });
+    // Dropdowns open only by click, tap or keyboard. Native title provides a small hover description.
     root.addEventListener("toggle",function(event){if(!event.target.open)return;root.querySelectorAll("details").forEach(function(menu){if(menu!==event.target)menu.open=false});},true);
     document.addEventListener("click",function(event){if(!root.contains(event.target))root.querySelectorAll("details").forEach(function(menu){menu.open=false});});
     root.addEventListener("keydown",function(event){if(event.key==="Escape")root.querySelectorAll("details").forEach(function(menu){if(menu.open){menu.open=false;menu.querySelector("summary").focus()}});});
-    if(application && currentPage!=="portfolio" && currentPage!=="dhw-overview"){
+    if(application && currentPage!=="dhw-overview" && currentPage!=="application-overview"){
       var context=document.createElement("div");context.className="application-context";
       context.innerHTML='<strong>'+application+'</strong> <span>'+(["sites","systems","companies"].indexOf(currentPage)>=0?'Application view':'Shared portfolio records')+'</span> <a href="'+escapeText(window.location.pathname.split("/").pop())+'">View all applications</a>';
-      if(application==="DHW"){var back=document.createElement("a");back.href="dhw-overview.html?application=DHW";back.textContent=spanish?"← Menú DHW":"← DHW Menu";context.insertBefore(back,context.firstChild);}
+      var back=document.createElement("a");back.href=overviewHref(application);back.textContent=spanish?"← Menú "+application:"← "+application+" Menu";context.insertBefore(back,context.firstChild);
       var main=document.querySelector("main");if(main)main.insertBefore(context,main.firstChild);
     }
   }
   function renderUserProfile(root){var title=ROLE_TITLES[role]||"Administrator",displayName=(currentUser&&currentUser.fullName)||(currentUser&&currentUser.email)||"NOVARA User",companyLabel=currentUser&&currentUser.company?" · "+currentUser.company:"",initials="?";if(window.NovaraAuth&&NovaraAuth.initialsFor)initials=NovaraAuth.initialsFor(currentUser||{fullName:displayName});else initials=String(displayName).split(/\s+/).filter(Boolean).slice(0,2).map(function(part){return part.charAt(0).toUpperCase()}).join("")||"?";root.className="user-profile";root.innerHTML='<div class="user-avatar">'+initials+'</div><div><strong>'+displayName+'</strong><span>'+title+companyLabel+'</span></div><a href="index.html" class="logout-btn" id="novara-logout-btn">Logout</a>';var logoutBtn=root.querySelector("#novara-logout-btn");if(logoutBtn)logoutBtn.addEventListener("click",function(event){event.preventDefault();if(window.NovaraAuth&&NovaraAuth.logout){NovaraAuth.logout("index.html");return}try{sessionStorage.removeItem("novaraUser");sessionStorage.removeItem("novaraToken");sessionStorage.removeItem("novaraTokenExpires");sessionStorage.removeItem("novaraRole");localStorage.removeItem("novaraUser");localStorage.removeItem("novaraToken");localStorage.removeItem("novaraTokenExpires")}catch(e){}window.location.href="index.html"})}
   function refreshActive(){var root=document.getElementById("sidebar-root");if(!root)return;root.querySelectorAll("a").forEach(function(link){if(link.getAttribute("href")===(pageFileName()+window.location.search))link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");});}
-  var sidebarRoot=document.getElementById("sidebar-root"),profileRoot=document.getElementById("user-profile-root");if(sidebarRoot)renderSidebar(sidebarRoot);if(profileRoot)renderUserProfile(profileRoot);window.addEventListener("hashchange",refreshActive);window.NovaraNav={refreshActive:refreshActive,role:role,items:NAV_ITEMS,application:application,matchesApplication:matchesApplication,portfolioItems:portfolioItems};
+  var sidebarRoot=document.getElementById("sidebar-root"),profileRoot=document.getElementById("user-profile-root");if(sidebarRoot)renderSidebar(sidebarRoot);if(profileRoot)renderUserProfile(profileRoot);window.addEventListener("hashchange",refreshActive);window.NovaraNav={refreshActive:refreshActive,role:role,items:NAV_ITEMS,application:application,matchesApplication:matchesApplication,portfolioItems:portfolioItems,applyLanguage:applyLanguage,getLanguage:navLanguage};
 })();

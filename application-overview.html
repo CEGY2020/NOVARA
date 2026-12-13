@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NOVARA Application Menu</title><link rel="stylesheet" href="dashboard.css"><style>
+.dhw-main{max-width:1280px;margin:auto;padding:26px 28px 55px;color:#111}
+.dhw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.dhw-head h1{font-size:clamp(28px,3vw,40px);margin:0 0 8px;color:#111}
+.dhw-head p,.dhw-section>p{font-size:17px;line-height:1.55;color:#222}
+.lang-buttons{display:flex;gap:6px}
+.lang-buttons button{font-size:16px;background:#fff;color:#111;border:1px solid #63727a;border-radius:7px;padding:10px 16px;cursor:pointer}
+.lang-buttons button[aria-pressed="true"]{outline:2px solid #164b80;font-weight:700}
+.dhw-section{margin-top:30px}
+.dhw-section h2{font-size:23px;color:#111;margin-bottom:7px}
+.dhw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:18px}
+.dhw-tile{display:block;text-decoration:none;color:#111!important;border:1px solid #b6c4cd;border-radius:12px;background:rgba(255,255,255,.96);padding:19px;min-height:144px;transition:box-shadow .15s,border-color .15s}
+.dhw-tile:hover,.dhw-tile:focus-visible{border-color:#164b80;box-shadow:0 5px 16px #142e401a}
+.dhw-tile strong{display:block;font-size:19px;color:#111;margin-bottom:8px}
+.dhw-tile span{display:block;font-size:15px;line-height:1.5;color:#222}
+.dhw-tile small{display:block;margin-top:13px;color:#394f60;font-size:13px}
+.dhw-info{padding:16px 20px;border-left:4px solid #426583;background:#f5f8fb;color:#111;line-height:1.6}
+@media(max-width:700px){.dhw-main{padding:18px 14px}.dhw-head{display:block}.lang-buttons{margin-top:16px}}
+</style></head>
+<body data-page="application-overview"><div class="dashboard-layout"><aside id="sidebar-root" class="sidebar"></aside><main class="main-content"><div class="dhw-main">
+<header class="dhw-head"><div><h1 id="overview-title">NOVARA</h1><p id="overview-description"></p></div><div class="lang-buttons" role="group" aria-label="Language / Idioma"><button type="button" data-language="en">English</button><button type="button" data-language="es">Español</button></div></header>
+<div id="overview-content"></div><p class="dhw-info" id="overview-note"></p></div></main></div>
+<script src="role.js"></script><script src="api-config.js"></script><script src="api-client.js"></script><script src="auth.js"></script><script src="nav.js?v=20261212-navigation-standard-3"></script>
+<script>
+(function(){
+"use strict";
+var p=new URLSearchParams(location.search), app=p.get("application"), section=p.get("section"),role=window.NovaraNav?NovaraNav.role:"",user=window.NovaraAuth&&NovaraAuth.getCurrentUser(),signed=!!(user&&NovaraAuth.getToken());
+var isAdmin=signed&&role==="aem",sales=signed&&role==="sales",directory=isAdmin||sales;
+function row(en,es,desc,descEs,url,allow){return {en:en,es:es,desc:desc,descEs:descEs,url:url,allow:allow!==false}}
+function group(en,es,rows){return {en:en,es:es,rows:rows}}
+function url(path){return app?path+(path.indexOf("?")>=0?"&":"?")+"application="+encodeURIComponent(app):path}
+var common=[
+row("My Buildings & Sites","Mis edificios y sitios","Find authorized properties and their systems.","Busque propiedades autorizadas y sus sistemas.",url("sites.html")),
+row("Systems & Equipment","Sistemas y equipos","Review connected equipment and status.","Consulte equipos conectados y su estado.",url("systems.html")),
+row("Portfolio Overview","Resumen de instalaciones","View the application portfolio.","Consulte la cartera de instalaciones.",url("portfolio.html")),
+row("User Guide","Guía de usuario","Learn how to use NOVARA.","Aprenda a usar NOVARA.","user-guide.html")];
+var monitor=[
+row("Alarms & Notifications","Alarmas y notificaciones","Review available alarm records and warnings.","Consulte registros de alarmas y advertencias disponibles.",url("active-alarms.html")),
+row("Energy & Savings","Energía y ahorros","Review available energy performance; verified savings require validated data.","Consulte el rendimiento energético; los ahorros verificados requieren datos validados.",url("energy-savings.html")),
+row("Utility Usage","Consumo de servicios","Review available utility records.","Consulte registros de consumo disponibles.",url("bills.html")),
+row("Reports","Informes","Open available operational reports.","Abra informes operativos disponibles.",url("reports.html")),
+row("Service Partners","Proveedores de servicio","Find contractors where authorized.","Busque contratistas cuando tenga autorización.",url("service-providers.html"),isAdmin)];
+var config={
+RHW:{title:["NOVARA Restaurant Hot Water","NOVARA Agua Caliente para Restaurantes"],intro:["Restaurant setup, equipment, service and operational review.","Configuración, equipos, servicio y revisión operativa de restaurantes."],groups:[group("Get started","Primeros pasos",common),group("Restaurant workspaces","Espacios de trabajo de restaurantes",[
+row("Restaurant Workspace","Espacio de trabajo de restaurantes","Setup and review forms; live controls are not connected in this workspace.","Formularios de configuración y revisión; los controles en vivo no están conectados.",url("restaurant-workspace.html"),signed&&(isAdmin||role==="contractor"||role==="owner"||role==="mgmt")),
+row("AS Plumbing RHW","AS Plumbing RHW","Existing contractor review portal.","Portal de revisión para contratistas.",url("as-plumbing-rhw.html"),signed&&(isAdmin||role==="contractor")),
+row("Chipotle RHW","Chipotle RHW","Existing facilities review portal.","Portal de revisión de instalaciones.",url("chipotle-rhw.html"),signed&&(isAdmin||role==="owner"||role==="mgmt"))]),group("Monitor and manage","Supervisar y administrar",monitor),group("Capabilities in development","Funciones en desarrollo",[
+row("Live Heater Monitoring","Monitoreo de calentadores en vivo","Connected heater telemetry and operating trends.","Telemetría de calentadores y tendencias operativas.",null),
+row("NOVARA Alert & Assist","NOVARA Alert y Assist","Notification routing and guided troubleshooting.","Envío de notificaciones y resolución guiada de problemas.",null)])]},
+HVAC:{title:["NOVARA HVAC","NOVARA HVAC"],intro:["Heating, ventilation and air conditioning — equipment, monitoring and performance.","Calefacción, ventilación y aire acondicionado: equipos, monitoreo y rendimiento."],groups:[group("Get started","Primeros pasos",common),group("Monitor and manage","Supervisar y administrar",monitor),group("Capabilities in development","Funciones en desarrollo",[
+row("Refrigeration Diagnostics","Diagnóstico de refrigeración","Suction, evaporator and condenser temperature analysis; sensor integration required.","Análisis de temperaturas de succión, evaporador y condensador; requiere sensores.",null),
+row("Motor & Compressor Monitoring","Monitoreo de motores y compresores","Current and operating trends for predictive maintenance.","Corriente y tendencias operativas para mantenimiento predictivo.",null),
+row("Economizer & Ventilation","Economizador y ventilación","Outdoor air, temperature, humidity and economizer performance.","Aire exterior, temperatura, humedad y rendimiento del economizador.",null),
+row("NOVARA Alert & Assist","NOVARA Alert y Assist","Fault notifications and guided troubleshooting.","Notificaciones de fallas y resolución guiada de problemas.",null)])]},
+Pool:{title:["NOVARA Pool Heating","NOVARA Calefacción de Piscinas"],intro:["Pool heating monitoring, PHEEP project workflows and energy performance.","Monitoreo de calefacción de piscinas, proyectos PHEEP y rendimiento energético."],groups:[group("Get started","Primeros pasos",common),group("PHEEP project tools","Herramientas de proyectos PHEEP",[
+row("Pool Leads & Site Surveys","Prospectos y evaluaciones de piscinas","Select a lead to open the existing site evaluation workflow.","Seleccione un prospecto para abrir la evaluación del sitio.",url("leads.html"),directory),
+row("Pool Post-VSS","Piscinas después de VSS","Open the existing post-survey project workflow.","Abra el flujo de trabajo después de la evaluación.",url("pool-post-vss.html"),directory)]),group("Monitor and manage","Supervisar y administrar",monitor),group("Capabilities in development","Funciones en desarrollo",[
+row("Weather-Based Optimization","Optimización según el clima","Solar heat, wind, rain and evaporation inputs for heating decisions.","Calor solar, viento, lluvia y evaporación para decisiones de calefacción.",null),
+row("Predictive Start & Scheduling","Inicio predictivo y programación","Optimize heating timing around schedules and weather.","Optimice los horarios de calefacción según el clima.",null),
+row("Verified Pool Savings","Ahorros verificados de piscinas","Measurement and verification using validated data.","Medición y verificación con datos validados.",null)])]},
+customers:{title:["NOVARA Customers","Clientes de NOVARA"],intro:["Manage your authorized customer directory, property records and contacts.","Administre su directorio autorizado de clientes, propiedades y contactos."],groups:[group("Customer management","Administración de clientes",[
+row("Customer Directory","Directorio de clientes","Find companies and customer records.","Busque empresas y registros de clientes.","companies.html",isAdmin),
+row("Sites","Sitios","Review property records.","Consulte registros de propiedades.","sites.html",signed),
+row("Contacts","Contactos","Review customer contact records.","Consulte registros de contactos.","contacts.html",isAdmin),
+row("Owners","Propietarios","Review property owners.","Consulte propietarios.","owners.html",isAdmin),
+row("Management Companies","Empresas administradoras","Review property management companies.","Consulte empresas administradoras.","mgmt-companies.html",isAdmin),
+row("Service Providers","Proveedores de servicio","Review service and contractor records.","Consulte registros de servicio y contratistas.","service-providers.html",isAdmin),
+row("Master Data Upload","Importar datos maestros","Open the existing master data import tool.","Abra la herramienta de importación de datos maestros.","master-data-import.html",isAdmin)])]},
+leads:{title:["NOVARA Leads & Sales","NOVARA Prospectos y Ventas"],intro:["Manage the sales process from lead identification to installation and activation.","Administre el proceso de ventas desde el prospecto hasta instalación y activación."],groups:[group("Sales workflow","Proceso de ventas",[
+row("Lead Directory","Directorio de prospectos","Open existing leads and follow-up records.","Abra prospectos y registros de seguimiento.","leads.html",directory),
+row("Sales Pipeline","Proceso comercial","Review lead stages and sales progress.","Consulte etapas y progreso de ventas.","leads.html#pipeline",directory),
+row("Pool Post-VSS","Piscinas después de VSS","Review the pool post-survey workflow.","Consulte el flujo posterior a la evaluación de piscinas.","pool-post-vss.html",directory),
+row("Sales Reports","Informes de ventas","Open existing sales reporting tools.","Abra herramientas de informes de ventas.","sales-reports.html",directory)])]}
+};
+var selected=config[app]||config[section]||config.HVAC;if(!Object.prototype.hasOwnProperty.call(config,app||section||""))selected=config.HVAC;
+function render(lang){lang=lang==="es"?"es":"en";var es=lang==="es",i=es?1:0;document.documentElement.lang=lang;document.title=selected.title[i];document.getElementById("overview-title").textContent=selected.title[i];document.getElementById("overview-description").textContent=selected.intro[i];var root=document.getElementById("overview-content");root.replaceChildren();selected.groups.forEach(function(g){var rows=g.rows.filter(function(r){return r.allow});if(!rows.length)return;var sec=document.createElement("section");sec.className="dhw-section";var h=document.createElement("h2");h.textContent=es?g.es:g.en;sec.appendChild(h);var grid=document.createElement("div");grid.className="dhw-grid";rows.forEach(function(r){var el=document.createElement(r.url?"a":"div");el.className="dhw-tile";if(r.url)el.href=r.url;var strong=document.createElement("strong");strong.textContent=es?r.es:r.en;var span=document.createElement("span");span.textContent=es?r.descEs:r.desc;el.append(strong,span);if(!r.url){var small=document.createElement("small");small.textContent=es?"En desarrollo":"In development";el.appendChild(small);}grid.appendChild(el);});sec.appendChild(grid);root.appendChild(sec);});if(!signed){var sign=document.createElement("a");sign.className="dhw-tile";sign.href="login.html";sign.textContent=es?"Iniciar sesión para acceder a sus datos":"Sign in to access your records";root.prepend(sign);}
+document.getElementById("overview-note").textContent=es?"Este menú está disponible en español e inglés. Las pantallas vinculadas pueden seguir en inglés. El acceso y los datos dependen de los permisos y las conexiones existentes.":"This menu is available in English and Spanish. Linked screens may still be in English. Access and data depend on existing permissions and connections.";
+document.querySelectorAll("[data-language]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.language===lang));});}
+document.querySelectorAll("[data-language]").forEach(function(b){b.addEventListener("click",function(){if(window.NovaraNav)NovaraNav.applyLanguage(b.dataset.language);else render(b.dataset.language);});});
+window.addEventListener("novara-language-change",function(e){render(e.detail);});render(window.NovaraNav?NovaraNav.getLanguage():"en");
+})();
+</script></body></html>
