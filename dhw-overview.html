@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVARA DHW | Domestic Hot Water</title>
+<link rel="stylesheet" href="dashboard.css">
+<style>
+.dhw-main{max-width:1280px;margin:auto;padding:26px 28px 55px;color:#111}
+.dhw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.dhw-head h1{font-size:clamp(28px,3vw,40px);margin:0 0 8px;color:#111}
+.dhw-head p,.dhw-section>p{font-size:17px;line-height:1.55;color:#222}
+.lang-buttons{display:flex;gap:6px}
+.lang-buttons button{font-size:16px;background:#fff;color:#111;border:1px solid #63727a;border-radius:7px;padding:10px 16px;cursor:pointer}
+.lang-buttons button[aria-pressed="true"]{outline:2px solid #164b80;font-weight:700}
+.dhw-section{margin-top:30px}
+.dhw-section h2{font-size:23px;color:#111;margin-bottom:7px}
+.dhw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:18px}
+.dhw-tile{display:block;text-decoration:none;color:#111!important;border:1px solid #b6c4cd;border-radius:12px;background:rgba(255,255,255,.96);padding:19px;min-height:144px;transition:box-shadow .15s,border-color .15s}
+.dhw-tile:hover,.dhw-tile:focus-visible{border-color:#164b80;box-shadow:0 5px 16px #142e401a}
+.dhw-tile strong{display:block;font-size:19px;color:#111;margin-bottom:8px}
+.dhw-tile span{display:block;font-size:15px;line-height:1.5;color:#222}
+.dhw-tile small{display:block;margin-top:13px;color:#394f60;font-size:13px}
+.dhw-info{padding:16px 20px;border-left:4px solid #426583;background:#f5f8fb;color:#111;line-height:1.6}
+@media(max-width:700px){.dhw-main{padding:18px 14px}.dhw-head{display:block}.lang-buttons{margin-top:16px}}
+</style>
+</head>
+<body data-page="dhw-overview">
+<div class="dashboard-layout"><aside class="sidebar" id="sidebar-root"></aside><main class="main-content">
+<div class="dhw-main">
+<header class="dhw-head"><div><h1 data-en="NOVARA Domestic Hot Water" data-es="NOVARA Agua Caliente Sanitaria">NOVARA Domestic Hot Water</h1>
+<p data-en="Choose what you want to do. Your account determines which buildings and controls you can access." data-es="Seleccione lo que desea hacer. Su cuenta determina a qué edificios y controles puede acceder.">Choose what you want to do. Your account determines which buildings and controls you can access.</p></div>
+<div class="lang-buttons" role="group" aria-label="Language / Idioma"><button type="button" data-language="en" aria-pressed="true">English</button><button type="button" data-language="es" aria-pressed="false">Español</button></div></header>
+<section class="dhw-section"><h2 data-en="Get started" data-es="Primeros pasos">Get started</h2><div class="dhw-grid">
+<a class="dhw-tile" href="user-guide.html"><strong data-en="New User Guide" data-es="Guía para nuevos usuarios">New User Guide</strong><span data-en="Learn how to navigate NOVARA and find your assigned information." data-es="Aprenda a navegar por NOVARA y encontrar la información asignada.">Learn how to navigate NOVARA and find your assigned information.</span></a>
+<a class="dhw-tile" href="sites.html?application=DHW"><strong data-en="My Buildings & Sites" data-es="Mis edificios y sitios">My Buildings & Sites</strong><span data-en="Select a building and review its DHW systems." data-es="Seleccione un edificio y revise sus sistemas de agua caliente.">Select a building and review its DHW systems.</span></a>
+<a class="dhw-tile" href="systems.html?application=DHW"><strong data-en="DHW Systems & Equipment" data-es="Sistemas y equipos">DHW Systems & Equipment</strong><span data-en="View connected systems, equipment details, and operating status." data-es="Consulte los sistemas conectados, los equipos y su estado de operación.">View connected systems, equipment details, and operating status.</span></a>
+<a class="dhw-tile" href="portfolio.html?application=DHW"><strong data-en="Portfolio Overview" data-es="Resumen de instalaciones">Portfolio Overview</strong><span data-en="Review the facilities available to your account." data-es="Revise las instalaciones disponibles para su cuenta.">Review the facilities available to your account.</span></a>
+</div></section>
+<section class="dhw-section"><h2 data-en="Monitor and manage" data-es="Supervisar y administrar">Monitor and manage</h2><div class="dhw-grid">
+<a class="dhw-tile" href="systems.html?application=DHW"><strong data-en="Temperature Monitoring" data-es="Monitoreo de temperatura">Temperature Monitoring</strong><span data-en="Choose a system to view supply and return temperature trends." data-es="Elija un sistema para consultar las tendencias de temperatura de suministro y retorno.">Choose a system to view supply and return temperature trends.</span></a>
+<a class="dhw-tile" href="active-alarms.html?application=DHW"><strong data-en="Alarms & Notifications" data-es="Alarmas y notificaciones">Alarms & Notifications</strong><span data-en="Review active alarms and warnings. Notification configuration is being expanded." data-es="Revise las alarmas y advertencias activas. Se está ampliando la configuración de notificaciones.">Review active alarms and warnings. Notification configuration is being expanded.</span></a>
+<a class="dhw-tile" href="energy-savings.html?application=DHW"><strong data-en="Energy & Savings" data-es="Energía y ahorros">Energy & Savings</strong><span data-en="Explore energy performance; verified savings require validated data." data-es="Explore el rendimiento energético; los ahorros verificados requieren datos validados.">Explore energy performance; verified savings require validated data.</span></a>
+<a class="dhw-tile" href="bills.html?application=DHW"><strong data-en="Utility Usage" data-es="Consumo de servicios">Utility Usage</strong><span data-en="Review available utility bills and consumption records." data-es="Revise las facturas y los registros de consumo disponibles.">Review available utility bills and consumption records.</span></a>
+<a class="dhw-tile" href="reports.html?application=DHW"><strong data-en="Reports" data-es="Informes">Reports</strong><span data-en="Open available reports for operational review." data-es="Abra los informes disponibles para revisar el funcionamiento.">Open available reports for operational review.</span></a>
+<a class="dhw-tile" href="service-providers.html?application=DHW"><strong data-en="Service Partners" data-es="Proveedores de servicio">Service Partners</strong><span data-en="Find service providers and contractors where authorized." data-es="Encuentre proveedores de servicio y contratistas cuando tenga autorización.">Find service providers and contractors where authorized.</span></a>
+</div></section>
+<section class="dhw-section"><h2 data-en="NOVARA capabilities being developed" data-es="Funciones de NOVARA en desarrollo">NOVARA capabilities being developed</h2><p data-en="These capabilities are planned or under development, not fully operational in this overview." data-es="Estas funciones están planificadas o en desarrollo; no están completamente operativas en esta página.">These capabilities are planned or under development, not fully operational in this overview.</p><div class="dhw-grid">
+<div class="dhw-tile"><strong>NOVARA Core</strong><span data-en="Advanced control, scheduling and optimization." data-es="Control avanzado, programación y optimización.">Advanced control, scheduling and optimization.</span><small data-en="In development" data-es="En desarrollo">In development</small></div>
+<div class="dhw-tile"><strong>NOVARA Alert</strong><span data-en="Configurable thresholds, email/text routing and escalation." data-es="Umbrales configurables, avisos por correo/SMS y escalamiento.">Configurable thresholds, email/text routing and escalation.</span><small data-en="In development" data-es="En desarrollo">In development</small></div>
+<div class="dhw-tile"><strong>NOVARA Advise</strong><span data-en="Diagnostics, maintenance recommendations and upgrade analysis." data-es="Diagnósticos, recomendaciones de mantenimiento y análisis de mejoras.">Diagnostics, maintenance recommendations and upgrade analysis.</span><small data-en="Planned / in development" data-es="Planificado / en desarrollo">Planned / in development</small></div>
+<div class="dhw-tile"><strong>NOVARA Assist</strong><span data-en="Step-by-step help and guided troubleshooting in English and Spanish." data-es="Ayuda paso a paso y resolución guiada de problemas en inglés y español.">Step-by-step help and guided troubleshooting in English and Spanish.</span><small data-en="Planned / in development" data-es="Planificado / en desarrollo">Planned / in development</small></div>
+</div></section>
+<section class="dhw-section"><div class="dhw-info" data-en="Language note: This DHW overview supports English and Spanish. Full translation of all NOVARA screens, alarms, reports and Assist is not yet complete. Live monitoring depends on connected AWS data and user permissions." data-es="Nota sobre idiomas: Este resumen de DHW funciona en inglés y español. Aún no se ha completado la traducción de todas las pantallas, alarmas, informes y Assist. El monitoreo en vivo depende de los datos de AWS conectados y de los permisos del usuario.">Language note: This DHW overview supports English and Spanish. Full translation of all NOVARA screens, alarms, reports and Assist is not yet complete. Live monitoring depends on connected AWS data and user permissions.</div></section>
+</div></main></div>
+<script src="api-config.js"></script><script src="api-client.js"></script><script src="auth.js"></script><script src="nav.js"></script>
+<script>
+(function(){function apply(lang){lang=lang==="es"?"es":"en";document.documentElement.lang=lang;document.querySelectorAll("[data-en][data-es]").forEach(function(el){el.textContent=el.getAttribute("data-"+lang)});document.querySelectorAll("[data-language]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-language")===lang))});try{sessionStorage.setItem("novaraLanguage",lang)}catch(e){}}var selected="en";try{selected=sessionStorage.getItem("novaraLanguage")||"en"}catch(e){}apply(selected);document.querySelectorAll("[data-language]").forEach(function(b){b.addEventListener("click",function(){apply(b.getAttribute("data-language"))})})})();
+</script></body></html>
