@@ -174,7 +174,7 @@
     root.className="app-navigation";
     root.setAttribute("aria-label","Platform navigation");
     var css=document.createElement("link");css.rel="stylesheet";css.href="navigation.css?v=20261004-customers";document.head.appendChild(css);
-    if(currentPage!=="leads"&&currentPage!=="restaurant"&&currentPage!=="rhw-portal"){
+    if(currentPage!=="leads"&&currentPage!=="restaurant"&&currentPage!=="rhw-portal"&&currentPage!=="dhw-overview"){
       ["novara-ui-standard.css","submenu-lists.css?v=20261003"].forEach(function(href){if(href.indexOf("novara-ui")===0&&document.querySelector('link[href^="novara-ui-standard"]'))return;var style=document.createElement("link");style.rel="stylesheet";style.href=href;document.head.appendChild(style);});
       var listTools=document.createElement("script");listTools.src="submenu-lists.js?v=20261003";document.head.appendChild(listTools);
     }
@@ -183,13 +183,17 @@
     var pageWaves={dashboard:"3",portfolio:"5",sites:"1",systems:"2",owners:"4","mgmt-companies":"5",companies:"1",contacts:"2",providers:"4",equipment:"3",alarms:"4",leads:"3","user-guide":"5",reports:"5",settings:"2"};
     document.body.setAttribute("data-wave",waveMap[application]||pageWaves[currentPage]||"3");
     var waveStyle=document.createElement("link");waveStyle.rel="stylesheet";waveStyle.href="platform-waves.css?v=20261003";document.head.appendChild(waveStyle);
+    var mainMenuHref=currentUser?({aem:"dashboard.html",owner:"owner-home.html",mgmt:"mgmt-home.html",contractor:"contractor-home.html",sales:"sales-home.html"}[role]||"dashboard.html"):"index.html";
+    var spanish=false;try{spanish=sessionStorage.getItem("novaraLanguage")==="es";}catch(e){}
+    var mainMenuLink='<a class="main-menu-link" href="'+mainMenuHref+'" data-en="Main Menu" data-es="Menú principal">'+(spanish?"Menú principal":"Main Menu")+'</a>';
     var menus=APPLICATIONS.map(function(app){
+      if(app==="DHW") return '<div class="dhw-nav-split" style="display:flex;align-items:center;flex:0 0 auto"><a href="dhw-overview.html?application=DHW" style="display:block;padding:8px 4px 8px 9px;font:600 16px Arial;color:#000;text-decoration:none;white-space:nowrap" '+(application==="DHW"||currentPage==="dhw-overview"?'aria-current="page"':"")+' title="DHW main menu">DHW</a><details class="application-menu dhw-customer-dropdown" data-customer-app="DHW"><summary aria-label="DHW customers" title="DHW customers" style="padding:8px 9px 8px 0"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">DHW customers</span></summary><div class="navigation-dropdown"><p class="customer-menu-message">Loading customers…</p></div></details></div>';
       return '<details class="application-menu" data-customer-app="'+app+'"'+(application===app?' data-active="true"':'')+'><summary>'+(app==="Pool"?"Pools":app)+'</summary><div class="navigation-dropdown"><p class="customer-menu-message">Loading customers…</p></div></details>';
     }).join("");
     var customers=NAV_ITEMS.some(function(item){return item.id==="companies"});
     var leads=NAV_ITEMS.some(function(item){return item.id==="leads"||item.id==="sales-leads"});
     var utilityItems=NAV_ITEMS.filter(function(item){return ["sites","systems","owners","mgmt-companies","companies","leads","sales-leads","alarms"].indexOf(item.id)<0});
-    root.innerHTML='<a class="platform-brand" href="'+(window.NovaraRole?NovaraRole.getHomeForRole(role):"dashboard.html")+'" aria-label="Optima ProLink home"><img src="images/optima-prolink-logo-clean.svg" alt="Optima ProLink"></a><nav aria-label="Main menu">'+menus+(customers?definitionMenu("Customers","companies.html",currentPage==="companies"||currentPage==="contacts"):'')+(leads?definitionMenu("Leads","leads.html",currentPage==="leads"):'')+definitionMenu("User Guide","user-guide.html",currentPage==="user-guide")+'</nav>'+(utilityItems.length?'<details class="application-menu account-menu"><summary aria-label="User account"><svg class="account-bust" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M3 22v-3a9 9 0 0 1 18 0v3z"></path></svg></summary><div class="navigation-dropdown">'+utilityItems.map(dropdownLink).join("")+'</div></details>':'');
+    root.innerHTML='<a class="platform-brand" href="'+(window.NovaraRole?NovaraRole.getHomeForRole(role):"dashboard.html")+'" aria-label="Optima ProLink home"><img src="images/optima-prolink-logo-clean.svg" alt="Optima ProLink"></a><nav aria-label="Main menu">'+mainMenuLink+menus+(customers?definitionMenu("Customers","companies.html",currentPage==="companies"||currentPage==="contacts"):'')+(leads?definitionMenu("Leads","leads.html",currentPage==="leads"):'')+definitionMenu("User Guide","user-guide.html",currentPage==="user-guide")+'</nav>'+(utilityItems.length?'<details class="application-menu account-menu"><summary aria-label="User account"><svg class="account-bust" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M3 22v-3a9 9 0 0 1 18 0v3z"></path></svg></summary><div class="navigation-dropdown">'+utilityItems.map(dropdownLink).join("")+'</div></details>':'');
     setupCustomerMenus(root);
     var account=root.querySelector(".account-menu");
     if(account){
@@ -229,9 +233,10 @@
     root.addEventListener("toggle",function(event){if(!event.target.open)return;root.querySelectorAll("details").forEach(function(menu){if(menu!==event.target)menu.open=false});},true);
     document.addEventListener("click",function(event){if(!root.contains(event.target))root.querySelectorAll("details").forEach(function(menu){menu.open=false});});
     root.addEventListener("keydown",function(event){if(event.key==="Escape")root.querySelectorAll("details").forEach(function(menu){if(menu.open){menu.open=false;menu.querySelector("summary").focus()}});});
-    if(application && currentPage!=="portfolio"){
+    if(application && currentPage!=="portfolio" && currentPage!=="dhw-overview"){
       var context=document.createElement("div");context.className="application-context";
       context.innerHTML='<strong>'+application+'</strong> <span>'+(["sites","systems","companies"].indexOf(currentPage)>=0?'Application view':'Shared portfolio records')+'</span> <a href="'+escapeText(window.location.pathname.split("/").pop())+'">View all applications</a>';
+      if(application==="DHW"){var back=document.createElement("a");back.href="dhw-overview.html?application=DHW";back.textContent=spanish?"← Menú DHW":"← DHW Menu";context.insertBefore(back,context.firstChild);}
       var main=document.querySelector("main");if(main)main.insertBefore(context,main.firstChild);
     }
   }
