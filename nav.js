@@ -98,6 +98,7 @@
         !/^(inactive|archived|former|closed)$/.test(status);
     }).sort(function(a,b){return String(a.CompanyName||"").localeCompare(String(b.CompanyName||""));});
   }
+  function dhwStartLink(app) { return app === "DHW" ? '<a href="dhw-overview.html?application=DHW"><strong>DHW Overview / Introducción</strong><span class="menu-definition">Explore DHW features and choose English or Español.</span></a>' : ""; }
   function setupCustomerMenus(root) {
     var request;
     function records(){
@@ -136,10 +137,10 @@
         panel.insertAdjacentHTML("beforeend",'<div class="customer-menu-heading"><strong>RHW review portals</strong></div>'+[{label:"Chipotle RHW",href:appHref("chipotle-rhw.html",app)},{label:"AS Plumbing RHW",href:appHref("as-plumbing-rhw.html",app)}].map(dropdownLink).join(""));
       }
       function list(){
-        panel.innerHTML='<div class="customer-menu-heading"><strong>'+app+' customers</strong><span>Select a customer to open the submenu.</span></div><p class="customer-menu-message" role="status">Loading customers…</p>';
+        panel.innerHTML=dhwStartLink(app)+'<div class="customer-menu-heading"><strong>'+app+' customers</strong><span>Select a customer to open the submenu.</span></div><p class="customer-menu-message" role="status">Loading customers…</p>';
         records().then(function(rows){
           var customers=customerRows(rows,app);
-          panel.innerHTML='<div class="customer-menu-heading"><strong>'+app+' customers</strong><span>Select a customer to open the submenu.</span></div>';
+          panel.innerHTML=dhwStartLink(app)+'<div class="customer-menu-heading"><strong>'+app+' customers</strong><span>Select a customer to open the submenu.</span></div>';
           if(!customers.length){var empty=document.createElement("p");empty.className="customer-menu-message";empty.textContent="No customers added for "+app+" yet.";panel.appendChild(empty);}
           customers.forEach(function(customer){
             var button=document.createElement("button");button.type="button";button.className="customer-menu-choice";
@@ -149,14 +150,14 @@
           });
           var add=document.createElement("a");add.href=appHref("companies.html?action=add-customer",app);add.className="customer-menu-add";add.textContent="+ Add customer";panel.appendChild(add);reviewPortals();
         }).catch(function(error){
-          panel.innerHTML='<div class="customer-menu-heading"><strong>'+app+' customers</strong></div>';
+          panel.innerHTML=dhwStartLink(app)+'<div class="customer-menu-heading"><strong>'+app+' customers</strong></div>';
           var message=document.createElement("p");message.className="customer-menu-message";message.setAttribute("role","status");message.textContent=error.message||"Unable to load customers.";panel.appendChild(message);
           if(!window.NovaraAuth||!NovaraAuth.getToken()){var login=document.createElement("a");login.href="login.html";login.textContent="Log in";panel.appendChild(login);}
           else {var retry=document.createElement("button");retry.type="button";retry.className="customer-menu-choice";retry.textContent="Retry";retry.onclick=function(){request=null;list();};panel.appendChild(retry);}reviewPortals();
         });
       }
       function submenu(customer){
-        panel.innerHTML="";
+        panel.innerHTML=dhwStartLink(app);
         var heading=document.createElement("div");heading.className="customer-menu-heading";
         var back=document.createElement("button");back.type="button";back.className="customer-menu-back";back.textContent="← Customers";back.onclick=function(){list();};heading.appendChild(back);
         var name=document.createElement("strong");name.textContent=customer.CompanyName+" · "+app;heading.appendChild(name);panel.appendChild(heading);
