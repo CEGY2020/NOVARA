@@ -107,3 +107,6 @@
 .app-nav-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .app-navigation .novara-language{flex:0 0 auto;min-height:32px;max-width:110px;border:1px solid #aab8c2;border-radius:5px;background:#fff;color:#111;font:14px Arial;padding:3px 6px}
 @media(max-width:1200px){.app-navigation nav{overflow-x:auto;scrollbar-width:thin}.app-navigation .navigation-dropdown{position:fixed;top:60px;left:12px;right:12px;max-height:calc(100dvh - 76px);overflow-y:auto}}
+
+/* Display the approved transparent AEM logo without excess outer image padding. */
+.platform-brand img.aem-logo { object-fit:cover; object-position:center; }

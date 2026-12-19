@@ -1,0 +1,6 @@
+/* Approved transparent AEM wordmark; preserve product and portal branding. */
+.aem-logo { object-fit:cover; object-position:center; }
+.landing-page .hero-brand-logo.aem-logo { aspect-ratio:2.4; height:auto; object-fit:cover; filter:drop-shadow(0 0 2px rgba(255,255,255,.8)) drop-shadow(0 0 8px rgba(255,255,255,.35)); }
+.login-card .logo.aem-logo { width:220px; aspect-ratio:2.4; height:auto; object-fit:cover; }
+.directory-header .header-logo.aem-logo { width:112px; height:44px; background:transparent; padding:0; object-fit:cover; }
+@media(max-width:720px){.directory-header .header-logo.aem-logo { width:100px; height:38px; }}
