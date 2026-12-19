@@ -62,6 +62,16 @@
       border:1px solid rgba(255,255,255,.72);
       text-shadow:0 1px 3px rgba(0,12,24,.9);
     }
+    /* Keep the fields transparent when browser-saved credentials are filled.
+       Chromium sets an internal autofill background that cannot be overridden
+       by background-color alone. Clip it to the glyphs and retain white text. */
+    .login-card input:is(:-webkit-autofill, :autofill) {
+      -webkit-background-clip:text !important;
+      background-clip:text !important;
+      -webkit-text-fill-color:#fff !important;
+      caret-color:#fff;
+      transition:background-color 5000s ease-in-out 0s;
+    }
     .login-card input:focus {
       border-color:#a3e9ff;
       box-shadow:0 0 0 3px rgba(163,233,255,.35);
