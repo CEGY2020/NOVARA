@@ -10,17 +10,86 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: url("images/wave1.jpg") center / cover no-repeat fixed;
+      background:
+        linear-gradient(90deg, rgba(4,24,36,.15), rgba(4,24,36,.60) 38%, rgba(4,24,36,.60) 62%, rgba(4,24,36,.15)),
+        url("images/wave1.jpg") center / cover no-repeat fixed;
+      color: #fff;
     }
     .login-page { min-height: 100vh; }
-    .login-card { position: relative; z-index: 2; }
+    .login-card {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      box-shadow: none;
+    }
+    .login-brand {
+      position: relative;
+      width: 220px;
+      max-width: 100%;
+      margin: 0 auto 18px;
+    }
+    .login-card .login-brand .logo { width:100%; margin:0; }
+    .login-brand .aem-logo-mark {
+      clip-path: inset(0 0 20% 0);
+      filter: drop-shadow(0 0 2px rgba(255,255,255,.8));
+    }
+    .login-card .login-brand .aem-logo-tagline {
+      position:absolute;
+      inset:0;
+      height:100%;
+      clip-path:inset(80% 0 0 0);
+      filter:brightness(0) invert(1);
+      pointer-events:none;
+    }
+    .login-card .subtitle,
+    .login-card .role-context,
+    .login-card .role-switch,
+    .login-card .role-switch a,
+    .login-card form label,
+    .login-card .login-options a,
+    .login-card .login-message,
+    .login-card footer p {
+      color:#fff;
+      text-shadow:0 1px 3px rgba(0,12,24,.9);
+    }
+    .login-card .role-switch a,
+    .login-card .login-options a { text-decoration:underline; text-underline-offset:3px; }
+    .login-card input[type="email"],
+    .login-card input[type="password"],
+    .login-card input[type="text"] {
+      color:#fff;
+      background:rgba(3,24,39,.55);
+      border:1px solid rgba(255,255,255,.9);
+    }
+    .login-card input:focus {
+      border-color:#a3e9ff;
+      box-shadow:0 0 0 3px rgba(163,233,255,.35);
+    }
+    .login-card input[type="checkbox"] { accent-color:#1689a6; }
+    .login-card .show-password { color:#fff; }
+    .login-card .sign-in-button {
+      background:rgba(5,96,119,.88);
+      border:1px solid rgba(255,255,255,.65);
+    }
+    .login-card .sign-in-button:focus-visible,
+    .login-card a:focus-visible,
+    .login-card .show-password:focus-visible {
+      outline:2px solid #fff;
+      outline-offset:3px;
+    }
+    .login-card .login-message.is-error { color:#ffd6cb; font-weight:600; }
+    .login-card .login-message.is-success { color:#bdfbe7; font-weight:600; }
+    .login-card footer { border-color:rgba(255,255,255,.5); }
   </style>
   <link rel="stylesheet" href="aem-brand.css?v=20261218">
 </head>
 <body>
 <main class="login-page">
   <section class="login-card">
-    <img src="images/aem-logo-transparent.png" alt="AEM — Advanced Energy Management, Inc." class="logo aem-logo">
+    <div class="login-brand">
+      <img src="images/aem-logo-transparent.png" alt="AEM — Advanced Energy Management, Inc." class="logo aem-logo aem-logo-mark">
+      <img src="images/aem-logo-transparent.png" alt="" aria-hidden="true" class="logo aem-logo aem-logo-tagline">
+    </div>
     <p class="subtitle">Operational Intelligence Platform</p>
     <p id="selectedRoleLabel" class="role-context" hidden></p>
     <p class="role-switch">
