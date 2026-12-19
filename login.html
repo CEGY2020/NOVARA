@@ -80,6 +80,33 @@
     .login-card .login-message.is-error { color:#ffd6cb; font-weight:600; }
     .login-card .login-message.is-success { color:#bdfbe7; font-weight:600; }
     .login-card footer { border-color:rgba(255,255,255,.5); }
+
+    /* Compact sign-in layout; scoped to this page only. */
+    .login-card { max-width:352px; padding:28px 34px 24px; }
+    .login-brand { width:176px; margin-bottom:14px; }
+    .login-card .subtitle { font-size:14px; margin-bottom:9px; }
+    .login-card .role-context { font-size:13px; margin-bottom:6px; }
+    .login-card .role-switch { font-size:12px; margin-bottom:18px; }
+    .login-card form label { font-size:14px; margin-bottom:5px; }
+    .login-card input[type="email"],
+    .login-card input[type="password"],
+    .login-card input[type="text"] { height:40px; font-size:14px; padding:0 11px; margin-bottom:12px; border-radius:6px; }
+    .login-card .password-field { margin-bottom:12px; }
+    .login-card .password-field input { margin-bottom:0; padding-right:59px; }
+    .login-card .show-password { height:40px; width:56px; font-size:12px; }
+    .login-card .login-options { font-size:12px; margin:13px 0 18px; gap:12px; }
+    .login-card .login-options .remember-me { font-size:12px; margin:0; }
+    .login-card .sign-in-button { height:40px; font-size:14px; border-radius:6px; }
+    .login-card .login-message { min-height:16px; margin-top:10px; font-size:12px; }
+    .login-card footer { margin-top:20px; padding-top:14px; }
+    .login-card footer p { font-size:11px; margin:4px 0; }
+    @media(max-width:520px) {
+      .login-card { padding:24px 20px 20px; }
+      .login-card input[type="email"],
+      .login-card input[type="password"],
+      .login-card input[type="text"] { height:44px; font-size:16px; }
+      .login-card .show-password, .login-card .sign-in-button { height:44px; }
+    }
   </style>
   <link rel="stylesheet" href="aem-brand.css?v=20261218">
 </head>
