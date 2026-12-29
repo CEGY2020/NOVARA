@@ -14,7 +14,8 @@
     var input=document.getElementById(id),value=params.get(id);
     if(input&&value) input.value=value.slice(0,Number(input.maxLength)||160);
   });
-  function loginHref(role){return "login.html?role="+encodeURIComponent(role)+(portalPath?"&portal="+encodeURIComponent(portal):"");}
+  function loginHref(role){var href = "login.html?role="+encodeURIComponent(role)+(portalPath?"&portal="+encodeURIComponent(portal):"");
+    return window.NovaraReturn ? NovaraReturn.withNext(href, NovaraReturn.getNext()) : href;}
 
 
   if (window.NovaraRole) {
@@ -136,7 +137,8 @@
           return;
         }
         setMessage(
-          "Account created. It is Pending until an AEM admin approves it.",
+          "Account created. It is Pending until an AEM admin approves it." +
+            (window.NovaraReturn && NovaraReturn.getNext() ? " After approval, return to Start Onboarding or use the sign-in link on this page to continue." : ""),
           false
         );
         form.reset();

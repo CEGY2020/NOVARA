@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property Onboarding — Operational Intelligence Platform</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f7fa; margin: 0; padding: 40px 20px; color: #202124; }
+    .container { max-width: 640px; margin: 0 auto; background: white; padding: 40px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    h1 { font-size: 28px; margin-bottom: 8px; color: #1a73e8; }
+    .subtitle { color: #5f6368; margin-bottom: 24px; }
+    p { line-height: 1.6; margin-bottom: 16px; }
+    .btn { display: inline-block; background: #1a73e8; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-size: 16px; margin-top: 16px; }
+    .note { margin-top: 32px; padding: 16px; background: #e8f0fe; border-radius: 4px; font-size: 14px; }
+    label { display: block; margin-bottom: 16px; font-weight: bold; }
+    input, select, textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px; font: inherit; font-weight: normal; border: 1px solid #c4c7cc; border-radius: 4px; }
+    button.btn { border: 0; cursor: pointer; }
+    [hidden] { display: none !important; }
+    @media (max-width: 480px) { body { padding: 16px; } .container { padding: 24px; } }
+  </style>
+</head>
+<body>
+  <main class="container" id="onboardingContent" hidden>
+    <h1>Property Onboarding</h1>
+    <div class="subtitle">Operational Intelligence Platform</div>
+    <p id="signedInAs"></p>
+    <p>To begin, identify your company, choose the project type, and enter the property address and contact information.</p>
+    <form id="onboardingForm">
+      <label for="company">Company or contractor bringing in this project
+        <input id="company" name="company" autocomplete="organization" maxlength="160" required>
+      </label>
+      <label for="projectType">Project type
+        <select id="projectType" name="projectType" required>
+          <option value="">Select a project type</option>
+          <option value="AEM">AEM — Advanced Energy Management</option>
+          <option value="PHEEP">PHEEP — Pool heating</option>
+        </select>
+      </label>
+      <label for="propertyAddress">Property address
+        <input id="propertyAddress" name="propertyAddress" autocomplete="street-address" maxlength="250" required>
+      </label>
+      <label for="contactName">Contact name
+        <input id="contactName" name="contactName" autocomplete="name" maxlength="120" required>
+      </label>
+      <label for="contactEmail">Contact email
+        <input id="contactEmail" name="contactEmail" type="email" autocomplete="email" maxlength="160" required>
+      </label>
+      <label for="contactPhone">Contact phone (optional)
+        <input id="contactPhone" name="contactPhone" type="tel" autocomplete="tel" maxlength="40">
+      </label>
+      <label for="notes">Additional details (optional)
+        <textarea id="notes" name="notes" rows="3" maxlength="500"></textarea>
+      </label>
+      <button class="btn" type="submit">Prepare Onboarding Email</button>
+    </form>
+    <div class="note" id="emailStatus" role="status" aria-live="polite" hidden></div>
+    <div class="note">
+      Your email app will open with these details addressed to <a href="mailto:forms@oipl.app">forms@oipl.app</a>.
+      Review the email and send it to submit your onboarding form. Our team will confirm receipt and let you know the next steps.
+      You can also email a scanned or completed form directly to that address.
+    </div>
+    <p id="adminUpload" hidden style="margin-top:16px;"><a href="customer-form-upload.html">Upload Customer Forms</a></p>
+    <p style="margin-top:24px;"><a id="homeLink" href="index.html">Go to my dashboard</a> · <a href="start-onboarding.html">Back to Start Onboarding</a></p>
+  </main>
+  <script src="role.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      function el(id) { return document.getElementById(id); }
+      function currentUser() {
+        try { return window.NovaraAuth ? NovaraAuth.getCurrentUser() : null; }
+        catch (e) { return null; }
+      }
+      function checkUser() {
+        var user = currentUser();
+        if (!user) {
+          el("onboardingContent").hidden = true;
+          window.location.replace("login.html?next=onboarding.html");
+          return null;
+        }
+        return user;
+      }
+      var user = checkUser();
+      if (!user) return;
+
+      el("company").value = user.company || "";
+      el("contactName").value = user.fullName || "";
+      el("contactEmail").value = user.email || "";
+      el("signedInAs").textContent = "Signed in as " + (user.fullName || user.email) + ".";
+      el("homeLink").href = NovaraRole.getHomeForRole(user.role);
+      el("adminUpload").hidden = !NovaraAuth.isAemUser(user);
+      el("onboardingContent").hidden = false;
+
+      el("onboardingForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var active = checkUser();
+        if (!active) return;
+        var fields = [
+          ["Company", "company"],
+          ["Project type", "projectType"],
+          ["Property address", "propertyAddress"],
+          ["Contact name", "contactName"],
+          ["Contact email", "contactEmail"],
+          ["Contact phone", "contactPhone"],
+          ["Additional details", "notes"]
+        ];
+        for (var i = 0; i < fields.length; i++) {
+          var input = el(fields[i][1]);
+          if (input.required && !input.value.trim()) {
+            input.value = "";
+            input.reportValidity();
+            return;
+          }
+        }
+        var lines = ["New property onboarding form", ""];
+        fields.forEach(function (field) {
+          lines.push(field[0] + ": " + el(field[1]).value.trim());
+        });
+        lines.push("Submitted by account: " + active.email);
+        var subject = "New property onboarding form — " + el("projectType").value + " — " + el("company").value.trim();
+        var href = "mailto:forms@oipl.app?subject=" + encodeURIComponent(subject) +
+          "&body=" + encodeURIComponent(lines.join("\r\n"));
+        var status = el("emailStatus");
+        status.textContent = "Your email still needs to be sent from your email app. ";
+        var again = document.createElement("a");
+        again.href = href;
+        again.textContent = "Open the prepared email";
+        status.appendChild(again);
+        status.hidden = false;
+        window.location.href = href;
+      });
+      window.addEventListener("pageshow", checkUser);
+    })();
+  </script>
+</body>
+</html>

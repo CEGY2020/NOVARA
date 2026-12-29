@@ -18,13 +18,31 @@
   <div class="container">
     <h1>Start Onboarding</h1>
     <div class="subtitle">Operational Intelligence Platform</div>
-    <p>Welcome. This starts the conversational onboarding for AEM and PHEEP projects.</p>
-    <p>You can talk or type. The agent will guide you through identification, project type, property lookup (with photo confirmation), and the details needed for monitoring setup. A live form summary updates as you go.</p>
-    <p><strong>To begin:</strong> Open the Property Onboarding Specialist and say “Start a new onboarding” or simply begin by identifying your company.</p>
-    <a class="btn" href="https://grok.com" target="_blank" rel="noopener noreferrer">Open Property Onboarding Specialist</a>
+    <p>Welcome. Start setting up your AEM or PHEEP project on the platform.</p>
+    <p>Begin by identifying your company and project type, then enter the property address and contact information.</p>
+    <a class="btn" id="openOnboarding" href="login.html?next=onboarding.html">Open Property Onboarding Specialist</a>
     <div class="note">
-      <strong>Note:</strong> In the final platform this button will open the Property Onboarding Specialist chat directly.
+      <strong>Note:</strong> Sign in to continue. If you don't have a login, select <strong>Create an account</strong> on the sign-in page.
     </div>
   </div>
+  <script src="role.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    (function () {
+      var button = document.getElementById("openOnboarding");
+      function destination() {
+        try {
+          if (window.NovaraAuth && NovaraAuth.getCurrentUser()) return "onboarding.html";
+        } catch (e) {}
+        return "login.html?next=onboarding.html";
+      }
+      function update() { button.href = destination(); }
+      ["click", "auxclick", "contextmenu"].forEach(function (eventName) {
+        button.addEventListener(eventName, update);
+      });
+      window.addEventListener("pageshow", update);
+      update();
+    })();
+  </script>
 </body>
 </html>

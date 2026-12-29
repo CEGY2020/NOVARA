@@ -12,6 +12,8 @@
   var rememberInput = document.getElementById("rememberMe");
   var togglePassword = document.getElementById("togglePassword");
 
+  var returnTo = window.NovaraReturn ? NovaraReturn.getNext() : "";
+
   var selectedRole = null;
   if (window.NovaraRole) {
     selectedRole = NovaraRole.captureRoleFromQuery();
@@ -111,7 +113,7 @@
             : "dashboard.html";
         var portal=new URLSearchParams(location.search).get("portal");
         var portalHomes={"as-plumbing":"as-plumbing-rhw.html?application=RHW","chipotle":"chipotle-rhw.html?application=RHW"};
-        window.location.href = portalHomes[portal] || home;
+        window.location.href = portalHomes[portal] || returnTo || home;
       })
       .catch(function (err) {
         setMessage((err && err.message) || "Invalid email or password.", true);
