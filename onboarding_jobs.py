@@ -11,6 +11,7 @@ contractor/company is recorded as the job's primary assignee/owner.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -36,6 +37,10 @@ TEXT_FIELDS = {
     "notes": ("Notes", 2000, False),
 }
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+FORM_TYPE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+FORM_DATA_MAX_BYTES = 60000
+FORM_DATA_MAX_KEYS = 400
+FORM_VALUE_MAX_LEN = 4000
 
 
 def _now() -> str:
@@ -89,7 +94,41 @@ def normalize_job(item: dict) -> dict:
         "submittedByRole": _text(item.get("SubmittedByRole")),
         "createdAt": _text(item.get("CreatedAt")),
         "updatedAt": _text(item.get("UpdatedAt")),
+        "formType": _text(item.get("FormType")),
+        "formData": api.json_safe(_form_data_out(item.get("FormData"))),
     }
+
+
+def _form_data_out(value) -> dict:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _clean_form_value(value):
+    """Return (cleaned, ok). Values are strings, booleans, numbers, or lists of strings."""
+    if value is None:
+        return "", True
+    if isinstance(value, bool):
+        return value, True
+    if isinstance(value, (int, float)):
+        return value, True
+    if isinstance(value, str):
+        return (value, len(value) <= FORM_VALUE_MAX_LEN)
+    if isinstance(value, list):
+        out = []
+        for entry in value:
+            if isinstance(entry, (dict, list)):
+                return None, False
+            text = _text(entry)
+            if len(text) > FORM_VALUE_MAX_LEN:
+                return None, False
+            out.append(text)
+        return out, True
+    return None, False
 
 
 def _validate(body: dict, *, partial: bool) -> tuple[dict, str | None]:
@@ -128,6 +167,40 @@ def _validate(body: dict, *, partial: bool) -> tuple[dict, str | None]:
         if not match:
             return {}, "Status must be one of: " + ", ".join(STATUSES) + "."
         values["Status"] = match
+
+    raw_form_type = _pick(body, "formType")
+    if raw_form_type is not None:
+        form_type = _text(raw_form_type).lower()
+        if form_type and not FORM_TYPE_RE.match(form_type):
+            return {}, "Form type is not valid."
+        values["FormType"] = form_type
+
+    raw_form_data = _pick(body, "formData")
+    if raw_form_data is not None:
+        if isinstance(raw_form_data, str):
+            try:
+                raw_form_data = json.loads(raw_form_data)
+            except ValueError:
+                return {}, "Form data must be an object."
+        if not isinstance(raw_form_data, dict):
+            return {}, "Form data must be an object."
+        if len(raw_form_data) > FORM_DATA_MAX_KEYS:
+            return {}, "Form data has too many fields."
+        cleaned: dict = {}
+        for key, value in raw_form_data.items():
+            key = _text(key)
+            if not key or len(key) > 80:
+                return {}, "Form data contains an invalid field name."
+            clean, ok = _clean_form_value(value)
+            if not ok:
+                return {}, f"Form field {key} is not valid."
+            if isinstance(clean, float):
+                from decimal import Decimal
+                clean = Decimal(str(clean))
+            cleaned[key] = clean
+        if len(json.dumps(cleaned, default=str)) > FORM_DATA_MAX_BYTES:
+            return {}, "Form data is too large."
+        values["FormData"] = cleaned
     return values, None
 
 

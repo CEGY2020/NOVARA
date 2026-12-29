@@ -1,0 +1,38 @@
+/* Styles for data-driven onboarding forms (forms/form-renderer.js). */
+.opl-type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 12px 0 8px; }
+.opl-type-card { display: block; text-align: left; background: #fff; border: 1px solid #c4c7cc; border-radius: 8px; padding: 14px 16px; cursor: pointer; font: inherit; color: #202124; }
+.opl-type-card:hover, .opl-type-card:focus { border-color: #1a73e8; background: #f1f6fe; outline: none; }
+.opl-type-card strong { display: block; color: #1a73e8; margin-bottom: 4px; }
+.opl-type-card span { display: block; color: #5f6368; font-size: 14px; line-height: 1.4; }
+.opl-type-card .opl-pdf { margin-top: 8px; font-size: 13px; }
+.opl-section { border: 1px solid #e0e3e7; border-radius: 8px; padding: 14px 16px 4px; margin: 0 0 16px; }
+.opl-section h3 { margin: 0 0 6px; font-size: 17px; color: #1a3d6d; }
+.opl-section-help { margin: 0 0 10px; color: #5f6368; font-size: 14px; }
+.opl-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0 14px; }
+.opl-field { grid-column: span 12; min-width: 0; }
+.opl-new-row { grid-column-start: 1; }
+.opl-w-half { grid-column: span 6; }
+.opl-w-third { grid-column: span 4; }
+.opl-w-quarter { grid-column: span 3; }
+.opl-field label { margin-bottom: 12px; }
+.opl-field input, .opl-field select, .opl-field textarea { margin-top: 4px; }
+.opl-req { color: #c5221f; }
+.opl-help { display: block; font-weight: normal; color: #5f6368; font-size: 13px; margin-top: 4px; }
+fieldset.opl-group { border: 0; padding: 0; margin: 0 0 12px; }
+fieldset.opl-group legend { font-weight: bold; padding: 0; margin-bottom: 4px; }
+label.opl-choice { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; margin: 0 14px 6px 0; }
+label.opl-choice input { display: inline-block; width: auto; margin: 0; }
+label.opl-single { display: flex; margin-bottom: 12px; }
+.opl-errors { margin: 12px 0; padding: 12px 16px; background: #fce8e6; border-radius: 4px; color: #a50e0e; }
+.opl-errors ul { margin: 6px 0 0 18px; padding: 0; }
+.opl-errors button { background: none; border: 0; color: #a50e0e; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.opl-type-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #f1f6fe; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; }
+.opl-paper { margin-top: 18px; font-size: 14px; }
+.opl-paper ul { margin: 6px 0 0 18px; padding: 0; }
+.opl-legacy-note { font-size: 14px; }
+@media (max-width: 640px) {
+  .opl-w-half, .opl-w-third, .opl-w-quarter { grid-column: span 6; }
+}
+@media (max-width: 420px) {
+  .opl-w-half, .opl-w-third, .opl-w-quarter { grid-column: span 12; }
+}

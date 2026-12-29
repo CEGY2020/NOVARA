@@ -6,7 +6,7 @@
   <title>Property Onboarding — Operational Intelligence Platform</title>
   <style>
     body { font-family: Arial, sans-serif; background: #f5f7fa; margin: 0; padding: 40px 20px; color: #202124; }
-    .container { max-width: 640px; margin: 0 auto; background: white; padding: 40px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .container { max-width: 860px; margin: 0 auto; background: white; padding: 40px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     h1 { font-size: 28px; margin-bottom: 8px; color: #1a73e8; }
     h2 { font-size: 22px; margin: 0 0 12px; }
     .subtitle { color: #5f6368; margin-bottom: 24px; }
@@ -33,6 +33,7 @@
     [hidden] { display: none !important; }
     @media (max-width: 480px) { body { padding: 16px; } .container { padding: 24px; } }
   </style>
+  <link rel="stylesheet" href="forms/form-renderer.css">
 </head>
 <body>
   <main class="container" id="onboardingContent" hidden>
@@ -104,14 +105,46 @@
           <button class="btn secondary" type="button" id="detailBack">Back to my jobs</button>
         </div>
       </form>
+      <div id="legacyTypeUpgrade" class="note opl-legacy-note" hidden>
+        <p style="margin:0 0 8px;">This job was created before job-type forms. Choose its job / site type to add the detailed form:</p>
+        <div class="opl-type-grid" id="legacyTypeGrid"></div>
+      </div>
+      <form id="detailTypedForm" novalidate hidden>
+        <div class="opl-type-banner"><div>Job / site type: <strong id="detailTypeName"></strong></div>
+          <span><a id="detailPdfLink" href="#" target="_blank" rel="noopener">Printable PDF</a> · <button class="linkbtn" type="button" id="detailChangeType">Change type</button></span></div>
+        <div id="detailTypeChooser" hidden><p>Choose the job / site type:</p><div class="opl-type-grid" id="detailTypeGrid"></div></div>
+        <label for="detailTypedStatus" style="max-width:280px;">Status
+          <select id="detailTypedStatus" name="status"></select>
+        </label>
+        <div id="detailTypedFields"></div>
+        <div class="opl-errors" id="detailTypedErrors" role="alert" hidden></div>
+        <div class="choices">
+          <button class="btn" type="submit" id="detailTypedSave">Save changes</button>
+          <button class="btn secondary" type="button" id="detailTypedBack">Back to my jobs</button>
+        </div>
+      </form>
       <div class="note" id="detailStatusMsg" role="status" aria-live="polite" hidden></div>
     </section>
 
     <section id="newJobSection" hidden>
     <h2>Start a new job</h2>
-    <p>To begin, identify your company, choose the project type, and enter the property address and contact information.</p>
+    <p id="newJobIntro">To begin, choose the job or site type. The form for that type opens next.</p>
     <p id="jobsUnavailable" class="note warn" hidden>Your saved jobs can't be loaded right now, so you can start a new job below.</p>
     <p id="jobMissing" class="note warn" hidden></p>
+    <div id="typeChooser" hidden>
+      <div class="opl-type-grid" id="typeGrid"></div>
+      <div class="opl-paper" id="paperLinks"></div>
+    </div>
+    <div id="typedFormWrap" hidden>
+      <div class="opl-type-banner"><div>Job / site type: <strong id="chosenTypeName"></strong></div>
+        <span><a id="chosenPdfLink" href="#" target="_blank" rel="noopener">Printable PDF</a> · <button class="linkbtn" type="button" id="changeType">Change job / site type</button></span></div>
+      <form id="typedForm" novalidate>
+        <div id="typedFields"></div>
+        <div class="opl-errors" id="typedErrors" role="alert" hidden></div>
+        <button class="btn" type="submit" id="submitTypedJob">Submit Onboarding</button>
+      </form>
+    </div>
+    <div id="legacyNewWrap">
     <form id="onboardingForm">
       <label for="company">Company or contractor bringing in this project
         <input id="company" name="company" autocomplete="organization" maxlength="160" required>
@@ -143,6 +176,7 @@
       </label>
       <button class="btn" type="submit" id="submitNewJob">Submit Onboarding</button>
     </form>
+    </div>
     <div class="note" id="emailStatus" role="status" aria-live="polite" hidden></div>
     <div class="note" id="emailNote">
       Your email app will open with these details addressed to <a href="mailto:forms@oipl.app">forms@oipl.app</a>.
@@ -158,6 +192,7 @@
   <script src="role.js"></script>
   <script src="auth.js"></script>
   <script src="api-config.js"></script>
+  <script src="forms/form-renderer.js"></script>
   <script>
     (function () {
       "use strict";
@@ -338,6 +373,7 @@
         a.textContent = link;
         notice.appendChild(a);
         notice.hidden = false;
+        setupDetailForms(job);
         setJobParam(job.jobId);
         showStep("jobDetailSection");
       }
@@ -358,9 +394,315 @@
         });
       }
 
+      // ---- Job/site-type forms (data-driven from forms/form-definitions.json) ----
+      var formDefs = null;
+      var chosenType = "";
+      var detailType = "";
+      var detailLegacyJob = false;
+
+      function pdfHref(type) { return type && type.pdfFile ? "forms/pdf/" + type.pdfFile : "#"; }
+
+      function typeCards(container, onPick) {
+        container.textContent = "";
+        (formDefs.types || []).forEach(function (t) {
+          var card = document.createElement("button");
+          card.type = "button";
+          card.className = "opl-type-card";
+          card.setAttribute("data-type-id", t.id);
+          var strong = document.createElement("strong");
+          strong.textContent = t.name;
+          var desc = document.createElement("span");
+          desc.textContent = t.description || "";
+          card.appendChild(strong);
+          card.appendChild(desc);
+          card.addEventListener("click", function () { onPick(t.id); });
+          container.appendChild(card);
+        });
+      }
+
+      function paperLinks() {
+        var box = el("paperLinks");
+        box.textContent = "";
+        var p = document.createElement("p");
+        p.style.margin = "0";
+        p.textContent = "Prefer paper? Download the printable form, then email the completed scan or photo to ";
+        var mail = document.createElement("a");
+        mail.href = "mailto:" + ((formDefs && formDefs.intakeEmail) || "forms@oipl.app");
+        mail.textContent = (formDefs && formDefs.intakeEmail) || "forms@oipl.app";
+        p.appendChild(mail);
+        p.appendChild(document.createTextNode("."));
+        box.appendChild(p);
+        var ul = document.createElement("ul");
+        (formDefs.types || []).forEach(function (t) {
+          if (!t.pdfFile) return;
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          a.href = pdfHref(t);
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = t.name + " (PDF)";
+          li.appendChild(a);
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      }
+
+      function showTypeChooser() {
+        chosenType = "";
+        el("typedFormWrap").hidden = true;
+        el("legacyNewWrap").hidden = true;
+        el("typeChooser").hidden = false;
+        el("newJobIntro").textContent = "To begin, choose the job or site type. The form for that type opens next.";
+        typeCards(el("typeGrid"), chooseNewType);
+        paperLinks();
+        el("emailStatus").hidden = true;
+      }
+
+      function chooseNewType(typeId) {
+        var type = OPLForms.getType(formDefs, typeId);
+        if (!type) return;
+        chosenType = typeId;
+        el("typeChooser").hidden = true;
+        el("typedFormWrap").hidden = false;
+        el("chosenTypeName").textContent = type.name;
+        el("chosenPdfLink").href = pdfHref(type);
+        var user = currentUser() || {};
+        var values = {};
+        if (type.defaultProjectType) values.projectType = type.defaultProjectType;
+        OPLForms.render(el("typedFields"), formDefs, typeId, { prefix: "new-", values: values, user: user });
+        el("typedErrors").hidden = true;
+        el("emailStatus").hidden = true;
+      }
+
+      function showErrors(box, container, errors, skipFocus) {
+        box.textContent = "";
+        if (!errors.length) { box.hidden = true; return; }
+        var title = document.createElement("strong");
+        title.textContent = "Please fix " + errors.length + " item" + (errors.length === 1 ? "" : "s") + ":";
+        box.appendChild(title);
+        var ul = document.createElement("ul");
+        errors.forEach(function (err) {
+          var li = document.createElement("li");
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = err.message;
+          b.addEventListener("click", function () { OPLForms.focusField(container, err.id); });
+          li.appendChild(b);
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+        box.hidden = false;
+        if (!skipFocus) OPLForms.focusField(container, errors[0].id);
+      }
+
+      function watchErrors(boxId, containerId, getType) {
+        var box = el(boxId);
+        var container = el(containerId);
+        function refresh() {
+          if (box.hidden || !formDefs || !getType()) return;
+          var errors = OPLForms.collect(container, formDefs, getType()).errors;
+          var shown = Array.prototype.map.call(box.querySelectorAll("li"), function (li) { return li.textContent; });
+          var next = errors.map(function (err) { return err.message; });
+          if (shown.length === next.length && shown.every(function (m, i) { return m === next[i]; })) return;
+          showErrors(box, container, errors, true);
+        }
+        container.addEventListener("input", refresh);
+        container.addEventListener("change", refresh);
+      }
+      watchErrors("typedErrors", "typedFields", function () { return chosenType; });
+      watchErrors("detailTypedErrors", "detailTypedFields", function () { return detailType; });
+
+      function typedPayload(result, typeId) {
+        var data = {};
+        ["company", "projectType", "propertyName", "propertyAddress", "contactName", "contactEmail", "contactPhone", "notes"].forEach(function (k) {
+          data[k] = result.mapped[k] || "";
+        });
+        data.formType = typeId;
+        data.formData = result.formData;
+        return data;
+      }
+
+      function typedMailto(data, active, jobId) {
+        var type = OPLForms.getType(formDefs, data.formType);
+        var lines = [jobId ? "Property onboarding form — job " + jobId : "New property onboarding form", ""];
+        if (jobId) lines.push("Job ID: " + jobId);
+        lines = lines.concat(OPLForms.summaryLines(formDefs, data.formType, data.formData));
+        lines.push("");
+        lines.push("Submitted by account: " + active.email);
+        var body = lines.join("\r\n");
+        if (body.length > 1800) body = body.slice(0, 1750) + "\r\n… (shortened; the full answers are saved on the platform)";
+        var subject = (jobId ? "Property onboarding " + jobId : "New property onboarding form") + " — " + (type ? type.shortName || type.name : data.formType) + " — " + data.company;
+        return "mailto:forms@oipl.app?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      }
+
+      function typedEmailFallback(data, active, reason) {
+        var href = typedMailto(data, active, "");
+        showEmailStatus(reason + " Your email still needs to be sent from your email app.", href, "Open the prepared email", "warn");
+        window.location.href = href;
+      }
+
+      function submitTyped(e) {
+        e.preventDefault();
+        var active = checkUser();
+        if (!active || !chosenType) return;
+        var container = el("typedFields");
+        var result = OPLForms.collect(container, formDefs, chosenType);
+        showErrors(el("typedErrors"), container, result.errors);
+        if (!result.ok) return;
+        var data = typedPayload(result, chosenType);
+        if (!jobsAvailable) {
+          typedEmailFallback(data, active, "");
+          return;
+        }
+        var button = el("submitTypedJob");
+        button.disabled = true;
+        apiFetch("/api/onboarding-jobs", "POST", data).then(function (res) {
+          button.disabled = false;
+          if (res.status === 400) {
+            showEmailStatus((res.body && res.body.error) || "Please check the form and try again.", "", "", "warn");
+            return;
+          }
+          if (res.ok && res.body && res.body.job && res.body.job.jobId) {
+            var job = res.body.job;
+            allJobs.unshift(job);
+            if (job.open !== false) jobs.unshift(job);
+            var href = typedMailto(data, active, job.jobId);
+            var savedDetail = job.formType === data.formType;
+            showEmailStatus("Job " + job.jobId + " was created. " + (job.assignee || data.company) + " is the owner of this job." +
+              (savedDetail ? "" : " The detailed form answers could not be confirmed as saved; send the email copy so nothing is lost.") +
+              " You can also send a copy by email:", href, "Open the notification email", savedDetail ? "success" : "warn");
+            var status = el("emailStatus");
+            status.appendChild(document.createTextNode(" · "));
+            var open = document.createElement("a");
+            open.href = "onboarding.html?job=" + encodeURIComponent(job.jobId);
+            open.textContent = "Open " + job.jobId;
+            status.appendChild(open);
+            el("typedFormWrap").hidden = true;
+            showTypeChooser();
+            el("emailStatus").hidden = false;
+            return;
+          }
+          typedEmailFallback(data, active, "The job couldn't be saved to the platform.");
+        }).catch(function () {
+          button.disabled = false;
+          typedEmailFallback(data, active, "The job couldn't be saved to the platform.");
+        });
+      }
+
+      function fillStatusSelect(select, status) {
+        select.textContent = "";
+        var statuses = STATUSES.slice();
+        if (status && statuses.indexOf(status) === -1) statuses.unshift(status);
+        statuses.forEach(function (s) {
+          var option = document.createElement("option");
+          option.value = s;
+          option.textContent = s;
+          select.appendChild(option);
+        });
+        select.value = status || "Submitted";
+      }
+
+      function detailValues(job) {
+        var values = {};
+        var fd = job.formData && typeof job.formData === "object" ? job.formData : {};
+        Object.keys(fd).forEach(function (k) { values[k] = fd[k]; });
+        // Top-level job fields win for the shared mapped fields.
+        OPLForms.fieldsFor(formDefs, detailType).forEach(function (f) {
+          if (f.mapsTo && job[f.mapsTo] !== undefined && job[f.mapsTo] !== null) values[f.id] = job[f.mapsTo];
+        });
+        return values;
+      }
+
+      function renderDetailTyped(job, typeId) {
+        detailType = typeId;
+        var type = OPLForms.getType(formDefs, typeId);
+        el("jobDetailForm").hidden = true;
+        el("legacyTypeUpgrade").hidden = true;
+        el("detailTypedForm").hidden = false;
+        el("detailTypeChooser").hidden = true;
+        el("detailTypeName").textContent = type ? type.name : typeId + " (definition not found)";
+        el("detailPdfLink").href = pdfHref(type);
+        el("detailPdfLink").hidden = !type;
+        fillStatusSelect(el("detailTypedStatus"), job.status);
+        if (type) {
+          OPLForms.render(el("detailTypedFields"), formDefs, typeId, { prefix: "edit-", values: detailValues(job), user: null });
+        } else {
+          el("detailTypedFields").textContent = "The form definition for this job type is missing.";
+        }
+        el("detailTypedErrors").hidden = true;
+      }
+
+      function setupDetailForms(job) {
+        if (!formDefs) {
+          el("jobDetailForm").hidden = false;
+          el("detailTypedForm").hidden = true;
+          el("legacyTypeUpgrade").hidden = true;
+          return;
+        }
+        if (job.formType && OPLForms.getType(formDefs, job.formType)) {
+          detailLegacyJob = false;
+          renderDetailTyped(job, job.formType);
+          return;
+        }
+        detailLegacyJob = true;
+        detailType = "";
+        el("jobDetailForm").hidden = false;
+        el("detailTypedForm").hidden = true;
+        el("legacyTypeUpgrade").hidden = false;
+        typeCards(el("legacyTypeGrid"), function (typeId) {
+          var values = {};
+          // Prefill shared fields from the legacy job.
+          renderDetailTyped(Object.assign({}, job, { formData: {} }), typeId);
+        });
+      }
+
+      function saveDetailTyped(e) {
+        e.preventDefault();
+        if (!checkUser() || !currentJob || !detailType) return;
+        var container = el("detailTypedFields");
+        var result = OPLForms.collect(container, formDefs, detailType);
+        showErrors(el("detailTypedErrors"), container, result.errors);
+        var msg = el("detailStatusMsg");
+        if (!result.ok) { msg.hidden = true; return; }
+        var payload = typedPayload(result, detailType);
+        payload.status = el("detailTypedStatus").value;
+        var save = el("detailTypedSave");
+        save.disabled = true;
+        var jobId = currentJob.jobId;
+        apiFetch("/api/onboarding-jobs/" + encodeURIComponent(jobId), "PUT", payload).then(function (res) {
+          save.disabled = false;
+          if (res.ok && res.body && res.body.job) {
+            var updated = res.body.job;
+            allJobs = allJobs.map(function (j) { return j.jobId === updated.jobId ? updated : j; });
+            jobs = allJobs.filter(function (j) { return j.open !== false; });
+            if (!allJobs.some(function (j) { return j.jobId === updated.jobId; })) allJobs.push(updated);
+            fillDetail(updated);
+            var ok = updated.formType === payload.formType;
+            msg.textContent = ok ? "Saved changes to " + updated.jobId + "." : "Saved " + updated.jobId + ", but the detailed form answers were not stored by the server.";
+            msg.className = ok ? "note success" : "note warn";
+            msg.hidden = false;
+            return;
+          }
+          msg.textContent = (res.body && res.body.error) ? res.body.error : "Your changes couldn't be saved right now. Please try again later.";
+          msg.className = "note warn";
+          msg.hidden = false;
+        }).catch(function () {
+          save.disabled = false;
+          msg.textContent = "Your changes couldn't be saved right now. Please try again later.";
+          msg.className = "note warn";
+          msg.hidden = false;
+        });
+      }
+
       function showNewJob() {
         setJobParam("");
         el("backToJobs").hidden = !(jobsAvailable && allJobs.length);
+        if (formDefs) showTypeChooser();
+        else {
+          el("typeChooser").hidden = true;
+          el("typedFormWrap").hidden = true;
+          el("legacyNewWrap").hidden = false;
+        }
         showStep("newJobSection");
       }
 
@@ -581,7 +923,31 @@
         });
       });
 
-      loadJobs();
+      el("changeType").addEventListener("click", showTypeChooser);
+      el("typedForm").addEventListener("submit", submitTyped);
+      el("detailTypedForm").addEventListener("submit", saveDetailTyped);
+      el("detailTypedBack").addEventListener("click", function () { el("detailBack").click(); });
+      el("detailChangeType").addEventListener("click", function () {
+        var box = el("detailTypeChooser");
+        box.hidden = !box.hidden;
+        if (!box.hidden && currentJob) typeCards(el("detailTypeGrid"), function (typeId) {
+          if (detailType && typeId !== detailType && !window.confirm("Change the job type? Answers for fields that are not on the new form will no longer be shown.")) return;
+          var kept = {};
+          if (detailType) {
+            var current = OPLForms.collect(el("detailTypedFields"), formDefs, detailType);
+            kept = current.formData;
+          }
+          renderDetailTyped(Object.assign({}, currentJob, { formData: Object.assign({}, currentJob.formData || {}, kept) }), typeId);
+        });
+      });
+
+      OPLForms.load().then(function (defs) {
+        formDefs = defs;
+      }).catch(function () {
+        formDefs = null;
+      }).then(function () {
+        loadJobs();
+      });
       window.addEventListener("pageshow", checkUser);
     })();
   </script>

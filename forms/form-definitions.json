@@ -1,0 +1,1951 @@
+{
+  "version": 1,
+  "intakeEmail": "forms@oipl.app",
+  "sharedSectionsBefore": [
+    "contractor",
+    "contact",
+    "property"
+  ],
+  "sharedSectionsAfter": [
+    "utilities",
+    "notes",
+    "attachments"
+  ],
+  "sharedSections": [
+    {
+      "id": "contractor",
+      "title": "Company / contractor",
+      "help": "The contractor or company bringing in this job is the owner and primary contact for it.",
+      "fields": [
+        {
+          "id": "company",
+          "label": "Company or contractor bringing in this project",
+          "type": "text",
+          "required": true,
+          "maxLength": 160,
+          "mapsTo": "company",
+          "prefill": "company",
+          "autocomplete": "organization",
+          "width": "full"
+        },
+        {
+          "id": "projectType",
+          "label": "Program",
+          "type": "select",
+          "required": true,
+          "mapsTo": "projectType",
+          "options": [
+            {
+              "value": "AEM",
+              "label": "AEM — Advanced Energy Management"
+            },
+            {
+              "value": "PHEEP",
+              "label": "PHEEP — Pool heating"
+            }
+          ],
+          "width": "half"
+        },
+        {
+          "id": "contractorContact",
+          "label": "Contractor contact person",
+          "type": "text",
+          "maxLength": 120,
+          "width": "half"
+        },
+        {
+          "id": "contractorPhone",
+          "label": "Contractor phone",
+          "type": "tel",
+          "maxLength": 40,
+          "width": "half"
+        },
+        {
+          "id": "contractorEmail",
+          "label": "Contractor email",
+          "type": "email",
+          "maxLength": 160,
+          "width": "half"
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "Site contact",
+      "fields": [
+        {
+          "id": "contactName",
+          "label": "Contact name",
+          "type": "text",
+          "required": true,
+          "maxLength": 120,
+          "mapsTo": "contactName",
+          "prefill": "fullName",
+          "autocomplete": "name",
+          "width": "half"
+        },
+        {
+          "id": "contactRole",
+          "label": "Contact role (owner, property manager, engineer, etc.)",
+          "type": "text",
+          "maxLength": 80,
+          "width": "half"
+        },
+        {
+          "id": "contactEmail",
+          "label": "Contact email",
+          "type": "email",
+          "required": true,
+          "maxLength": 160,
+          "mapsTo": "contactEmail",
+          "prefill": "email",
+          "autocomplete": "email",
+          "width": "half"
+        },
+        {
+          "id": "contactPhone",
+          "label": "Contact phone",
+          "type": "tel",
+          "maxLength": 40,
+          "mapsTo": "contactPhone",
+          "autocomplete": "tel",
+          "width": "half"
+        }
+      ]
+    },
+    {
+      "id": "property",
+      "title": "Property / site",
+      "fields": [
+        {
+          "id": "propertyName",
+          "label": "Property name",
+          "type": "text",
+          "maxLength": 160,
+          "mapsTo": "propertyName",
+          "width": "half"
+        },
+        {
+          "id": "propertyAddress",
+          "label": "Property address",
+          "type": "text",
+          "required": true,
+          "maxLength": 250,
+          "mapsTo": "propertyAddress",
+          "autocomplete": "street-address",
+          "width": "half"
+        },
+        {
+          "id": "city",
+          "label": "City",
+          "type": "text",
+          "maxLength": 80,
+          "width": "third"
+        },
+        {
+          "id": "state",
+          "label": "State",
+          "type": "text",
+          "maxLength": 20,
+          "width": "third"
+        },
+        {
+          "id": "zip",
+          "label": "ZIP",
+          "type": "text",
+          "maxLength": 12,
+          "width": "third"
+        },
+        {
+          "id": "managementCompany",
+          "label": "Property management company",
+          "type": "text",
+          "maxLength": 160,
+          "width": "half"
+        },
+        {
+          "id": "siteAccess",
+          "label": "Site access notes (gate codes, hours, who to call)",
+          "type": "text",
+          "maxLength": 250,
+          "width": "half"
+        }
+      ]
+    },
+    {
+      "id": "utilities",
+      "title": "Utility accounts",
+      "help": "Account numbers are optional. Authorizing UtilityAPI lets us pull gas and electric bills to set the baseline and measure savings.",
+      "fields": [
+        {
+          "id": "gasUtility",
+          "label": "Gas utility",
+          "type": "text",
+          "maxLength": 80,
+          "placeholder": "e.g. SoCalGas",
+          "width": "half"
+        },
+        {
+          "id": "gasAccount",
+          "label": "Gas account number (optional)",
+          "type": "text",
+          "maxLength": 60,
+          "width": "half"
+        },
+        {
+          "id": "electricUtility",
+          "label": "Electric utility",
+          "type": "text",
+          "maxLength": 80,
+          "placeholder": "e.g. SCE, SDG&E, LADWP",
+          "width": "half"
+        },
+        {
+          "id": "electricAccount",
+          "label": "Electric account number (optional)",
+          "type": "text",
+          "maxLength": 60,
+          "width": "half"
+        },
+        {
+          "id": "utilityMeterNotes",
+          "label": "Meters serving this equipment (meter numbers, shared meters)",
+          "type": "textarea",
+          "maxLength": 500,
+          "width": "full"
+        },
+        {
+          "id": "utilityApiPermission",
+          "label": "Permission to pull utility data through UtilityAPI for baseline and savings",
+          "type": "radio",
+          "options": [
+            "Yes",
+            "No",
+            "Need owner authorization"
+          ],
+          "width": "full"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Notes",
+      "fields": [
+        {
+          "id": "notes",
+          "label": "Additional details",
+          "type": "textarea",
+          "maxLength": 2000,
+          "mapsTo": "notes",
+          "width": "full"
+        }
+      ]
+    },
+    {
+      "id": "attachments",
+      "title": "Attachments / photos",
+      "help": "Email photos, scans, and utility bills to forms@oipl.app and include the job ID.",
+      "fields": [
+        {
+          "id": "attachmentsAvailable",
+          "label": "Photos or documents available",
+          "type": "checkboxes",
+          "options": [
+            "Equipment nameplates",
+            "Mechanical room / equipment area",
+            "Utility bills",
+            "Site plans or drawings",
+            "Other"
+          ],
+          "width": "full"
+        },
+        {
+          "id": "attachmentNotes",
+          "label": "List of photos or documents you will email",
+          "type": "textarea",
+          "maxLength": 500,
+          "width": "full"
+        }
+      ]
+    }
+  ],
+  "types": [
+    {
+      "id": "multifamily-dhw",
+      "name": "Multifamily DHW",
+      "shortName": "Multifamily DHW",
+      "description": "Central domestic hot water for apartments and other multifamily properties.",
+      "defaultProjectType": "AEM",
+      "pdfFile": "multifamily-dhw-onboarding.pdf",
+      "sections": [
+        {
+          "id": "building",
+          "title": "Building and occupancy",
+          "fields": [
+            {
+              "id": "buildingCount",
+              "label": "Number of buildings",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "unitCount",
+              "label": "Number of dwelling units",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "stories",
+              "label": "Stories",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "occupancy",
+              "label": "Occupancy",
+              "type": "number",
+              "units": "%",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "residentCount",
+              "label": "Approximate residents",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "yearBuilt",
+              "label": "Year built",
+              "type": "number",
+              "min": 1800,
+              "width": "third"
+            },
+            {
+              "id": "centralPlantCount",
+              "label": "Number of central DHW plants / mechanical rooms",
+              "type": "number",
+              "min": 0,
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "fixtures",
+          "title": "Fixture counts (needed for sizing)",
+          "help": "Count every fixture served by the central hot water system.",
+          "fields": [
+            {
+              "id": "showers",
+              "label": "Showers",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "bathSinks",
+              "label": "Bath sinks",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "kitchenSinks",
+              "label": "Kitchen sinks",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "inUnitDishwashers",
+              "label": "In-unit dishwashers",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "inUnitClothesWashers",
+              "label": "In-unit clothes washers",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "commonClothesWashers",
+              "label": "Common-area clothes washers",
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "otherHotWaterFixtures",
+              "label": "Other hot water uses (tubs, laundry sinks, etc.)",
+              "type": "text",
+              "maxLength": 250,
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "id": "heaters",
+          "title": "Existing water heaters / boilers",
+          "help": "List each water heater or boiler. Use the notes if there are more than three.",
+          "fields": [
+            {
+              "id": "heaterCount",
+              "label": "Number of water heaters / boilers",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "heaterType",
+              "label": "Equipment type",
+              "type": "select",
+              "options": [
+                "Storage water heater",
+                "Boiler with storage tank",
+                "Tankless",
+                "Heat pump water heater",
+                "Other"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "wh1Make",
+              "label": "Unit 1 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "wh1Model",
+              "label": "Unit 1 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "wh1Fuel",
+              "label": "Unit 1 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "wh1Input",
+              "label": "Unit 1 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh1Storage",
+              "label": "Unit 1 storage",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh1Age",
+              "label": "Unit 1 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh1Efficiency",
+              "label": "Unit 1 efficiency",
+              "type": "text",
+              "units": "% or EF/UEF",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "wh2Make",
+              "label": "Unit 2 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "wh2Model",
+              "label": "Unit 2 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "wh2Fuel",
+              "label": "Unit 2 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "wh2Input",
+              "label": "Unit 2 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh2Storage",
+              "label": "Unit 2 storage",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh2Age",
+              "label": "Unit 2 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh2Efficiency",
+              "label": "Unit 2 efficiency",
+              "type": "text",
+              "units": "% or EF/UEF",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "wh3Make",
+              "label": "Unit 3 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "wh3Model",
+              "label": "Unit 3 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "wh3Fuel",
+              "label": "Unit 3 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "wh3Input",
+              "label": "Unit 3 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh3Storage",
+              "label": "Unit 3 storage",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh3Age",
+              "label": "Unit 3 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "wh3Efficiency",
+              "label": "Unit 3 efficiency",
+              "type": "text",
+              "units": "% or EF/UEF",
+              "maxLength": 40,
+              "width": "third"
+            }
+          ]
+        },
+        {
+          "id": "storage",
+          "title": "Storage tanks and setpoints",
+          "fields": [
+            {
+              "id": "storageTankCount",
+              "label": "Separate storage tanks",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "storageTankGallons",
+              "label": "Storage tank capacity (each or total)",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "storageSetpoint",
+              "label": "Storage / heater setpoint",
+              "type": "number",
+              "units": "°F",
+              "width": "third"
+            },
+            {
+              "id": "deliveredSetpoint",
+              "label": "Delivered hot water temperature",
+              "type": "number",
+              "units": "°F",
+              "width": "third"
+            },
+            {
+              "id": "mixingValve",
+              "label": "Mixing valve installed?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "mixingValveDetails",
+              "label": "Mixing valve make, model, and setting",
+              "type": "text",
+              "maxLength": 160,
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "id": "recirc",
+          "title": "Recirculation pump and loop",
+          "fields": [
+            {
+              "id": "recircPresent",
+              "label": "Recirculation system?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "recircControl",
+              "label": "Recirc control",
+              "type": "select",
+              "options": [
+                "Continuous",
+                "Timer",
+                "Aquastat",
+                "Demand",
+                "None",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "recircPump",
+              "label": "Recirc pump make, model, and HP",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "recircLoop",
+              "label": "Loop details (buildings served, pipe size, insulation, return temperature)",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "id": "venting",
+          "title": "Venting, services, and mechanical room",
+          "fields": [
+            {
+              "id": "venting",
+              "label": "Venting",
+              "type": "select",
+              "options": [
+                "Atmospheric",
+                "Power vent",
+                "Direct vent / sealed combustion",
+                "Common vent",
+                "Other",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "ventingNotes",
+              "label": "Venting notes",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "gasService",
+              "label": "Gas service (meter size, pressure, pipe size)",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "electricService",
+              "label": "Electric service at the mechanical room (voltage, phase)",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "mechanicalRoomAccess",
+              "label": "Mechanical room location and access",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            },
+            {
+              "id": "mechanicalRoomPhotos",
+              "label": "Mechanical room and nameplate photos will be emailed",
+              "type": "checkbox",
+              "width": "full"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pool-heating",
+      "name": "Pool heating (PHEEP / NOVARA Pool)",
+      "shortName": "Pool heating",
+      "description": "Pool and spa heating, including the data needed for a therm and dollar savings analysis.",
+      "defaultProjectType": "PHEEP",
+      "pdfFile": "pool-heating-onboarding.pdf",
+      "sections": [
+        {
+          "id": "pool",
+          "title": "Pool and spa",
+          "fields": [
+            {
+              "id": "poolSurfaceArea",
+              "label": "Pool surface area",
+              "type": "number",
+              "units": "sq ft",
+              "min": 0,
+              "required": true,
+              "width": "third"
+            },
+            {
+              "id": "poolVolume",
+              "label": "Pool volume",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "poolAvgDepth",
+              "label": "Pool average depth",
+              "type": "number",
+              "units": "ft",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "spaSurfaceArea",
+              "label": "Spa surface area",
+              "type": "number",
+              "units": "sq ft",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "spaVolume",
+              "label": "Spa volume",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "spaHeatedSeparately",
+              "label": "Spa heated separately?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "No spa"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "poolLocation",
+              "label": "Pool location",
+              "type": "radio",
+              "options": [
+                "Outdoor",
+                "Indoor",
+                "Both"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "poolCount",
+              "label": "Number of pools",
+              "type": "number",
+              "min": 0,
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "operation",
+          "title": "Operation",
+          "fields": [
+            {
+              "id": "coverUsage",
+              "label": "Pool cover usage",
+              "type": "select",
+              "options": [
+                "Always when not in use",
+                "Sometimes",
+                "Never",
+                "No cover"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "coverType",
+              "label": "Cover type",
+              "type": "text",
+              "maxLength": 80,
+              "width": "half"
+            },
+            {
+              "id": "season",
+              "label": "Heating season",
+              "type": "text",
+              "maxLength": 80,
+              "placeholder": "e.g. year-round, Apr–Oct",
+              "width": "half"
+            },
+            {
+              "id": "operatingHours",
+              "label": "Operating hours / days",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "poolSetpoint",
+              "label": "Pool setpoint",
+              "type": "number",
+              "units": "°F",
+              "width": "third"
+            },
+            {
+              "id": "spaSetpoint",
+              "label": "Spa setpoint",
+              "type": "number",
+              "units": "°F",
+              "width": "third"
+            },
+            {
+              "id": "pumpRunHours",
+              "label": "Pump run time",
+              "type": "number",
+              "units": "hours/day",
+              "min": 0,
+              "width": "third"
+            }
+          ]
+        },
+        {
+          "id": "heaters",
+          "title": "Existing pool heater(s)",
+          "fields": [
+            {
+              "id": "poolHeaterCount",
+              "label": "Number of heaters",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "ph1Make",
+              "label": "Heater 1 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "ph1Model",
+              "label": "Heater 1 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "ph1Fuel",
+              "label": "Heater 1 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Solar",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "ph1Input",
+              "label": "Heater 1 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "ph1Age",
+              "label": "Heater 1 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "ph1Efficiency",
+              "label": "Heater 1 efficiency",
+              "type": "text",
+              "units": "%",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "ph2Make",
+              "label": "Heater 2 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "ph2Model",
+              "label": "Heater 2 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "ph2Fuel",
+              "label": "Heater 2 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Solar",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "ph2Input",
+              "label": "Heater 2 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "ph2Age",
+              "label": "Heater 2 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "ph2Efficiency",
+              "label": "Heater 2 efficiency",
+              "type": "text",
+              "units": "%",
+              "maxLength": 40,
+              "width": "third"
+            }
+          ]
+        },
+        {
+          "id": "equipment",
+          "title": "Pump, controller, and solar",
+          "fields": [
+            {
+              "id": "pumpMakeModel",
+              "label": "Pool pump make and model",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "pumpVfd",
+              "label": "Pump has a VFD / variable speed?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "controller",
+              "label": "Controller make and model (e.g. Pentair)",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "controllerConnected",
+              "label": "Controller connected to the internet?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "solar",
+              "label": "Solar pool heating installed?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "solarDetails",
+              "label": "Solar details (area, controller)",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "savings",
+          "title": "Data for therm / dollar savings analysis",
+          "fields": [
+            {
+              "id": "gasMeterDedicated",
+              "label": "Pool heater on its own gas meter?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "baselineMonths",
+              "label": "Months of utility history available",
+              "type": "number",
+              "units": "months",
+              "min": 0,
+              "width": "half"
+            },
+            {
+              "id": "runtimeLogs",
+              "label": "Heater runtime or controller history available?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "gasRate",
+              "label": "Gas rate if known",
+              "type": "text",
+              "units": "$/therm",
+              "maxLength": 40,
+              "width": "half"
+            },
+            {
+              "id": "savingsNotes",
+              "label": "Other information for the savings analysis",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commercial-kitchen",
+      "name": "Commercial kitchen / restaurant hot water",
+      "shortName": "Commercial kitchen",
+      "description": "Restaurant and commercial kitchen domestic hot water.",
+      "defaultProjectType": "AEM",
+      "pdfFile": "commercial-kitchen-onboarding.pdf",
+      "sections": [
+        {
+          "id": "operation",
+          "title": "Kitchen operation",
+          "fields": [
+            {
+              "id": "kitchenHours",
+              "label": "Operating hours",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "daysPerWeek",
+              "label": "Days open per week",
+              "type": "number",
+              "min": 0,
+              "width": "half"
+            },
+            {
+              "id": "mealsPerDay",
+              "label": "Meals per day",
+              "type": "number",
+              "min": 0,
+              "required": true,
+              "width": "half"
+            },
+            {
+              "id": "seats",
+              "label": "Seats",
+              "type": "number",
+              "min": 0,
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "dishwashing",
+          "title": "Dishwashing and sinks",
+          "fields": [
+            {
+              "id": "dishwasherType",
+              "label": "Dishwasher type",
+              "type": "select",
+              "options": [
+                "Door type",
+                "Conveyor",
+                "Undercounter",
+                "Flight type",
+                "None",
+                "Other"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "dishwasherMakeModel",
+              "label": "Dishwasher make and model",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "boosterHeater",
+              "label": "Booster heater?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "boosterFuel",
+              "label": "Booster fuel",
+              "type": "select",
+              "options": [
+                "Electric",
+                "Natural gas",
+                "Propane",
+                "None"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "boosterInput",
+              "label": "Booster input",
+              "type": "text",
+              "units": "kW or BTU/h",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "handSinks",
+              "label": "Hand sinks",
+              "type": "number",
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "prepSinks",
+              "label": "Prep sinks",
+              "type": "number",
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "mopSinks",
+              "label": "Mop sinks",
+              "type": "number",
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "threeCompSinks",
+              "label": "3-compartment sinks",
+              "type": "number",
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            },
+            {
+              "id": "preRinse",
+              "label": "Pre-rinse spray valves",
+              "type": "number",
+              "min": 0,
+              "units": "count",
+              "width": "third"
+            }
+          ]
+        },
+        {
+          "id": "heaters",
+          "title": "Water heaters and recirculation",
+          "fields": [
+            {
+              "id": "kitchenHeaterCount",
+              "label": "Number of water heaters",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh1Make",
+              "label": "Water heater 1 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "kwh1Model",
+              "label": "Water heater 1 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "kwh1Fuel",
+              "label": "Water heater 1 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "kwh1Input",
+              "label": "Water heater 1 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh1Storage",
+              "label": "Water heater 1 storage",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh1Age",
+              "label": "Water heater 1 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh1Efficiency",
+              "label": "Water heater 1 efficiency",
+              "type": "text",
+              "units": "% or EF/UEF",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "kwh2Make",
+              "label": "Water heater 2 make",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "kwh2Model",
+              "label": "Water heater 2 model",
+              "type": "text",
+              "width": "third",
+              "maxLength": 80
+            },
+            {
+              "id": "kwh2Fuel",
+              "label": "Water heater 2 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Heat pump",
+                "Other"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "kwh2Input",
+              "label": "Water heater 2 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh2Storage",
+              "label": "Water heater 2 storage",
+              "type": "number",
+              "units": "gal",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh2Age",
+              "label": "Water heater 2 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "kwh2Efficiency",
+              "label": "Water heater 2 efficiency",
+              "type": "text",
+              "units": "% or EF/UEF",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "kitchenSetpoint",
+              "label": "Water heater setpoint",
+              "type": "number",
+              "units": "°F",
+              "width": "third"
+            },
+            {
+              "id": "kitchenRecirc",
+              "label": "Recirculation?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "third"
+            },
+            {
+              "id": "kitchenRecircDetails",
+              "label": "Recirc pump and controls",
+              "type": "text",
+              "maxLength": 160,
+              "width": "full"
+            },
+            {
+              "id": "kitchenGasService",
+              "label": "Gas service",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "kitchenElectricService",
+              "label": "Electric service (voltage, phase)",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hydronic-heating",
+      "name": "Hydronic / space heating (thermal)",
+      "shortName": "Hydronic heating",
+      "description": "Boilers, heat exchangers, and hydronic space-heating loops.",
+      "defaultProjectType": "AEM",
+      "pdfFile": "hydronic-heating-onboarding.pdf",
+      "sections": [
+        {
+          "id": "building",
+          "title": "Heating area",
+          "fields": [
+            {
+              "id": "heatingArea",
+              "label": "Heated floor area",
+              "type": "number",
+              "units": "sq ft",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "hydronicBuildings",
+              "label": "Buildings served",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "zoneCount",
+              "label": "Number of zones",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "terminalUnits",
+              "label": "Terminal units (radiators, fan coils, AHU coils, radiant)",
+              "type": "text",
+              "maxLength": 160,
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "id": "boilers",
+          "title": "Boilers",
+          "fields": [
+            {
+              "id": "boilerCount",
+              "label": "Number of boilers",
+              "type": "number",
+              "min": 0,
+              "width": "third"
+            },
+            {
+              "id": "b1Make",
+              "label": "Boiler 1 make",
+              "type": "text",
+              "width": "quarter",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "b1Model",
+              "label": "Boiler 1 model",
+              "type": "text",
+              "width": "quarter",
+              "maxLength": 80
+            },
+            {
+              "id": "b1Fuel",
+              "label": "Boiler 1 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Oil",
+                "Other"
+              ],
+              "width": "quarter"
+            },
+            {
+              "id": "b1Input",
+              "label": "Boiler 1 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "quarter"
+            },
+            {
+              "id": "b1Efficiency",
+              "label": "Boiler 1 efficiency",
+              "type": "text",
+              "units": "%",
+              "maxLength": 40,
+              "width": "quarter"
+            },
+            {
+              "id": "b1Age",
+              "label": "Boiler 1 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "quarter"
+            },
+            {
+              "id": "b1Condensing",
+              "label": "Boiler 1 condensing?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "b2Make",
+              "label": "Boiler 2 make",
+              "type": "text",
+              "width": "quarter",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "b2Model",
+              "label": "Boiler 2 model",
+              "type": "text",
+              "width": "quarter",
+              "maxLength": 80
+            },
+            {
+              "id": "b2Fuel",
+              "label": "Boiler 2 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Oil",
+                "Other"
+              ],
+              "width": "quarter"
+            },
+            {
+              "id": "b2Input",
+              "label": "Boiler 2 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "quarter"
+            },
+            {
+              "id": "b2Efficiency",
+              "label": "Boiler 2 efficiency",
+              "type": "text",
+              "units": "%",
+              "maxLength": 40,
+              "width": "quarter"
+            },
+            {
+              "id": "b2Age",
+              "label": "Boiler 2 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "quarter"
+            },
+            {
+              "id": "b2Condensing",
+              "label": "Boiler 2 condensing?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "b3Make",
+              "label": "Boiler 3 make",
+              "type": "text",
+              "width": "quarter",
+              "maxLength": 80,
+              "newRow": true
+            },
+            {
+              "id": "b3Model",
+              "label": "Boiler 3 model",
+              "type": "text",
+              "width": "quarter",
+              "maxLength": 80
+            },
+            {
+              "id": "b3Fuel",
+              "label": "Boiler 3 fuel",
+              "type": "select",
+              "options": [
+                "Natural gas",
+                "Propane",
+                "Electric",
+                "Oil",
+                "Other"
+              ],
+              "width": "quarter"
+            },
+            {
+              "id": "b3Input",
+              "label": "Boiler 3 input",
+              "type": "number",
+              "units": "BTU/h",
+              "min": 0,
+              "width": "quarter"
+            },
+            {
+              "id": "b3Efficiency",
+              "label": "Boiler 3 efficiency",
+              "type": "text",
+              "units": "%",
+              "maxLength": 40,
+              "width": "quarter"
+            },
+            {
+              "id": "b3Age",
+              "label": "Boiler 3 age",
+              "type": "number",
+              "units": "years",
+              "min": 0,
+              "width": "quarter"
+            },
+            {
+              "id": "b3Condensing",
+              "label": "Boiler 3 condensing?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No"
+              ],
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "distribution",
+          "title": "Heat exchangers, loops, and pumps",
+          "fields": [
+            {
+              "id": "heatExchangers",
+              "label": "Heat exchangers (count, type, make/model)",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            },
+            {
+              "id": "loops",
+              "label": "Loops (primary/secondary, supply and return temperatures)",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            },
+            {
+              "id": "hydronicPumps",
+              "label": "Pumps (count, make/model, HP, VFD)",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            },
+            {
+              "id": "heatingSetpoints",
+              "label": "Heating setpoints / reset schedule",
+              "type": "text",
+              "maxLength": 160,
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "id": "controls",
+          "title": "Controls and BMS",
+          "fields": [
+            {
+              "id": "controls",
+              "label": "Boiler / loop controls",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "bms",
+              "label": "BMS present?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "bmsDetails",
+              "label": "BMS vendor and access",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "zoneDetails",
+              "label": "Zone controls and schedule",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "monitoring-only",
+      "name": "Monitoring-only (Optima Pro Link sensors)",
+      "shortName": "Monitoring-only",
+      "description": "Sensor monitoring and alarms without an equipment upgrade.",
+      "defaultProjectType": "AEM",
+      "pdfFile": "monitoring-only-onboarding.pdf",
+      "sections": [
+        {
+          "id": "scope",
+          "title": "Equipment to monitor",
+          "fields": [
+            {
+              "id": "equipmentToMonitor",
+              "label": "Equipment to monitor",
+              "type": "textarea",
+              "required": true,
+              "maxLength": 1000,
+              "width": "full"
+            },
+            {
+              "id": "sensorPoints",
+              "label": "Sensor points",
+              "type": "checkboxes",
+              "options": [
+                "Temperatures (T1, T2, ...)",
+                "Flow",
+                "Gas",
+                "Electric / power",
+                "Pump status",
+                "Other"
+              ],
+              "width": "full"
+            },
+            {
+              "id": "temperaturePoints",
+              "label": "Temperature points and locations (T1, T2, ...)",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            },
+            {
+              "id": "flowPoints",
+              "label": "Flow points",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            },
+            {
+              "id": "gasPoints",
+              "label": "Gas points",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Connectivity and existing monitoring",
+          "fields": [
+            {
+              "id": "connectivity",
+              "label": "Connectivity",
+              "type": "checkboxes",
+              "options": [
+                "Wi-Fi",
+                "Cellular",
+                "Ethernet",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "wifiDetails",
+              "label": "Wi-Fi network available at equipment?",
+              "type": "radio",
+              "options": [
+                "Yes",
+                "No",
+                "Unknown"
+              ],
+              "width": "half"
+            },
+            {
+              "id": "existingVendor",
+              "label": "Existing monitoring vendor (e.g. SkyCentrics)",
+              "type": "text",
+              "maxLength": 120,
+              "width": "half"
+            },
+            {
+              "id": "existingVendorDetails",
+              "label": "Existing system details / data access",
+              "type": "text",
+              "maxLength": 160,
+              "width": "half"
+            }
+          ]
+        },
+        {
+          "id": "alarms",
+          "title": "Alarm thresholds and alert recipients",
+          "fields": [
+            {
+              "id": "alarmThresholds",
+              "label": "Alarm thresholds (e.g. T1 > 125 °F)",
+              "type": "textarea",
+              "maxLength": 500,
+              "width": "full"
+            },
+            {
+              "id": "engineerName",
+              "label": "On-site engineer name",
+              "type": "text",
+              "maxLength": 120,
+              "width": "third"
+            },
+            {
+              "id": "engineerEmail",
+              "label": "On-site engineer email",
+              "type": "email",
+              "maxLength": 160,
+              "width": "third"
+            },
+            {
+              "id": "engineerPhone",
+              "label": "On-site engineer phone",
+              "type": "tel",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "pmName",
+              "label": "Property manager name",
+              "type": "text",
+              "maxLength": 120,
+              "width": "third"
+            },
+            {
+              "id": "pmEmail",
+              "label": "Property manager email",
+              "type": "email",
+              "maxLength": 160,
+              "width": "third"
+            },
+            {
+              "id": "pmPhone",
+              "label": "Property manager phone",
+              "type": "tel",
+              "maxLength": 40,
+              "width": "third"
+            },
+            {
+              "id": "rmName",
+              "label": "Regional manager name",
+              "type": "text",
+              "maxLength": 120,
+              "width": "third"
+            },
+            {
+              "id": "rmEmail",
+              "label": "Regional manager email",
+              "type": "email",
+              "maxLength": 160,
+              "width": "third"
+            },
+            {
+              "id": "rmPhone",
+              "label": "Regional manager phone",
+              "type": "tel",
+              "maxLength": 40,
+              "width": "third"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

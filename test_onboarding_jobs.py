@@ -119,5 +119,49 @@ class JobsTest(unittest.TestCase):
         self.assertEqual(self.call("OPTIONS", "/api/onboarding-jobs")[0], 204)
 
 
+    def test_form_type_and_form_data_round_trip(self):
+        form_data = {
+            "company": "Casey Plumbing",
+            "showers": "48",
+            "sensorPoints": ["Flow", "Gas"],
+            "mechanicalRoomPhotos": True,
+            "occupancy": 92.5,
+        }
+        status, payload = self.call("POST", "/api/onboarding-jobs", "tok-1", dict(FORM, formType="multifamily-dhw", formData=form_data))
+        self.assertEqual(status, 201)
+        job = payload["job"]
+        self.assertEqual(job["formType"], "multifamily-dhw")
+        self.assertEqual(job["formData"]["showers"], "48")
+        self.assertEqual(job["formData"]["sensorPoints"], ["Flow", "Gas"])
+        self.assertTrue(job["formData"]["mechanicalRoomPhotos"])
+        self.assertEqual(job["formData"]["occupancy"], 92.5)
+        status, payload = self.call("GET", "/api/onboarding-jobs/" + job["jobId"], "tok-1")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["job"]["formType"], "multifamily-dhw")
+        self.assertEqual(payload["job"]["formData"]["showers"], "48")
+        listed = self.call("GET", "/api/onboarding-jobs", "tok-1")[1]["jobs"][0]
+        self.assertEqual(listed["formType"], "multifamily-dhw")
+
+        status, payload = self.call("PUT", "/api/onboarding-jobs/" + job["jobId"], "tok-1", {"formData": {"showers": "50"}, "formType": "pool-heating"})
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["job"]["formType"], "pool-heating")
+        self.assertEqual(payload["job"]["formData"], {"showers": "50"})
+        # Updating other fields leaves the form answers alone.
+        status, payload = self.call("PUT", "/api/onboarding-jobs/" + job["jobId"], "tok-1", {"notes": "keep form"})
+        self.assertEqual(payload["job"]["formData"], {"showers": "50"})
+        self.assertEqual(payload["job"]["notes"], "keep form")
+
+    def test_legacy_jobs_have_empty_form_fields(self):
+        job = self.call("POST", "/api/onboarding-jobs", "tok-1", FORM)[1]["job"]
+        self.assertEqual(job["formType"], "")
+        self.assertEqual(job["formData"], {})
+
+    def test_form_data_validation(self):
+        self.assertEqual(self.call("POST", "/api/onboarding-jobs", "tok-1", dict(FORM, formType="Bad Type!"))[0], 400)
+        self.assertEqual(self.call("POST", "/api/onboarding-jobs", "tok-1", dict(FORM, formData=["x"]))[0], 400)
+        self.assertEqual(self.call("POST", "/api/onboarding-jobs", "tok-1", dict(FORM, formData={"a": {"nested": 1}}))[0], 400)
+        self.assertEqual(self.call("POST", "/api/onboarding-jobs", "tok-1", dict(FORM, formData={"a": "x" * 4001}))[0], 400)
+
+
 if __name__ == "__main__":
     unittest.main()
