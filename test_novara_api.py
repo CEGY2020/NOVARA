@@ -12,6 +12,23 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import novara_api
+
+AEM_HEADERS = {"Authorization": "Bearer test-aem.session"}
+_real_optional_auth_user = novara_api.optional_auth_user
+
+
+def _fake_optional_auth_user(headers):
+    """Treat the AEM_HEADERS test token as a signed-in AEM administrator."""
+    token = ""
+    for key, value in (headers or {}).items():
+        if str(key).lower() == "authorization":
+            token = str(value or "")
+    if token == AEM_HEADERS["Authorization"]:
+        return {"userId": "U-AEM", "role": "aem", "status": "Active"}, None
+    return _real_optional_auth_user(headers)
+
+
+novara_api.optional_auth_user = _fake_optional_auth_user
 import scripts.write_api_config as write_api_config
 
 
@@ -1464,7 +1481,7 @@ class RouteTests(unittest.TestCase):
             ],
         }
         with patch.object(novara_api, "scan_leads", return_value=fake):
-            status, payload = novara_api.route_request("GET", "/api/leads", {})
+            status, payload = novara_api.route_request("GET", "/api/leads", {}, headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["leads"][0]["leadId"], "LD001")
 
@@ -1483,7 +1500,7 @@ class RouteTests(unittest.TestCase):
                 return_value=(body, None),
             ):
                 status, payload = novara_api.route_request(
-                    "POST", "/api/leads", {}, body
+                    "POST", "/api/leads", {}, body, headers=AEM_HEADERS
                 )
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
@@ -1504,7 +1521,7 @@ class RouteTests(unittest.TestCase):
                 return_value=(body, None),
             ):
                 status, payload = novara_api.route_request(
-                    "PUT", "/api/leads", {}, body
+                    "PUT", "/api/leads", {}, body, headers=AEM_HEADERS
                 )
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
@@ -1519,7 +1536,7 @@ class RouteTests(unittest.TestCase):
         fake = {"ok": True, "table": "NOVARALeads", "lead": {"leadId": "LD001"}}
         with patch.object(novara_api, "save_lead", return_value=fake) as mocked:
             status, payload = novara_api.route_request(
-                "PUT", "/api/leads/LD001", {}, body
+                "PUT", "/api/leads/LD001", {}, body, headers=AEM_HEADERS
             )
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
@@ -1533,13 +1550,14 @@ class RouteTests(unittest.TestCase):
             "/api/leads/LD001",
             {},
             {"LeadID": "LD002", "CompanyName": "Mismatch"},
+            headers=AEM_HEADERS,
         )
         self.assertEqual(status, 400)
         self.assertIn("must match", payload["error"])
 
     def test_create_lead_validation(self):
         status, payload = novara_api.route_request(
-            "POST", "/api/leads", {}, {"Stage": "New Lead"}
+            "POST", "/api/leads", {}, {"Stage": "New Lead"}, headers=AEM_HEADERS
         )
         self.assertEqual(status, 400)
         self.assertIn("LeadID", payload["error"])

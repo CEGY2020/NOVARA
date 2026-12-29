@@ -109,7 +109,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             self._send_json(status, payload)
             return
         if parsed.path == "/api/leads":
-            status, payload = novara_api.handle_leads_request()
+            status, payload = novara_api.handle_leads_request(headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path in (
@@ -361,7 +361,9 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             body = self._read_json_body()
             if body is None:
                 return
-            status, payload = novara_api.handle_lead_write_request(body, mode=mode)
+            status, payload = novara_api.handle_lead_write_request(
+                body, mode=mode, headers=dict(self.headers)
+            )
             self._send_json(status, payload)
             return
         lead_path_id = novara_api._lead_id_from_path(parsed.path)
@@ -370,7 +372,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             if body is None:
                 return
             status, payload = novara_api.handle_lead_write_request(
-                body, mode=mode, lead_id=lead_path_id
+                body, mode=mode, lead_id=lead_path_id, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return

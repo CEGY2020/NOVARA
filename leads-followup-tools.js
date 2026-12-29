@@ -1,6 +1,15 @@
 (function () {
   "use strict";
 
+  function followupAuthHeaders() {
+    var headers = { Accept: "application/json" };
+    try {
+      var token = window.NovaraAuth && NovaraAuth.getToken ? NovaraAuth.getToken() : (sessionStorage.getItem("novaraToken") || localStorage.getItem("novaraToken") || "");
+      if (token) headers.Authorization = "Bearer " + token;
+    } catch (e) {}
+    return headers;
+  }
+
   var CLOSED_STAGES = { Won: true, Lost: true };
   var followUpFilter = document.getElementById("filter-followup");
   var stageFilter = document.getElementById("filter-stage");
@@ -296,7 +305,14 @@
     var api = window.NovaraApi;
     var request = api && typeof api.getLeads === "function"
       ? api.getLeads()
-      : fetch("/api/leads").then(function (response) { return response.json(); });
+      : fetch("/api/leads", { headers: followupAuthHeaders(), cache: "no-store" }).then(function (response) {
+          if (response.status === 401) {
+            var page = (window.location.pathname.split("/").pop() || "leads.html") + window.location.search + window.location.hash;
+            window.location.replace("login.html?next=" + encodeURIComponent(page));
+            return new Promise(function () {});
+          }
+          return response.json();
+        });
 
     return Promise.resolve(request)
       .then(function (data) {

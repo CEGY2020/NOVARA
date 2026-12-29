@@ -267,7 +267,6 @@ def main(argv: list[str] | None = None) -> int:
         "/api/systems",
         "/api/owners",
         "/api/mgmt-companies",
-        "/api/leads",
         "/api/users",
         "/api/settings/utilityapi",
         "/api/utility-bills",
@@ -394,64 +393,35 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
 
-    # Verify Leads create + path update persist to NOVARALeads.
-    lead_smoke_id = "LD_SMOKE_DEPLOY"
-    lead_create_url = f"{api_url}/api/leads"
-    lead_create_body = json.dumps(
-        {
-            "LeadID": lead_smoke_id,
-            "CompanyName": "Deploy Smoke Lead",
-            "Stage": "New Lead",
-            "Source": "Carlos",
-        }
-    ).encode("utf-8")
-    print(f"POST {lead_create_url}")
-    lead_create_req = urllib.request.Request(
-        lead_create_url,
-        data=lead_create_body,
-        method="POST",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(lead_create_req, timeout=30) as resp:
-            lead_created = json.loads(resp.read().decode("utf-8"))
-            print(f"  -> {resp.status} {lead_created}")
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")
-        if exc.code != 409:
-            print(
-                f"ERROR: POST /api/leads failed: {exc.code} {err_body}",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"  -> {exc.code} {err_body} (ok for redeploy)")
-
-    lead_update_url = f"{api_url}/api/leads/{lead_smoke_id}"
-    lead_update_body = json.dumps(
-        {
-            "LeadID": lead_smoke_id,
-            "CompanyName": "Deploy Smoke Lead Updated",
-            "Stage": "Contacted",
-            "Source": "Website",
-            "NextFollowUp": "2026-09-01",
-        }
-    ).encode("utf-8")
-    print(f"PUT {lead_update_url}")
-    lead_update_req = urllib.request.Request(
-        lead_update_url,
-        data=lead_update_body,
-        method="PUT",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    with urllib.request.urlopen(lead_update_req, timeout=30) as resp:
-        lead_updated = json.loads(resp.read().decode("utf-8"))
-        print(f"  -> {resp.status} {lead_updated}")
-        if not lead_updated.get("ok"):
-            print(
-                "ERROR: PUT /api/leads/{id} did not return ok",
-                file=sys.stderr,
-            )
-            return 1
+    # Leads now require an AEM or Sales session: unauthenticated calls must be rejected.
+    for leads_method, leads_path in (
+        ("GET", "/api/leads"),
+        ("POST", "/api/leads"),
+        ("PUT", "/api/leads/LD_SMOKE_DEPLOY"),
+    ):
+        leads_url = f"{api_url}{leads_path}"
+        print(f"{leads_method} {leads_url} (unauthenticated)")
+        leads_req = urllib.request.Request(
+            leads_url,
+            data=None if leads_method == "GET" else json.dumps({"LeadID": "LD_SMOKE_DEPLOY"}).encode("utf-8"),
+            method=leads_method,
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(leads_req, timeout=30) as resp:
+                print(
+                    f"ERROR: unauthenticated {leads_method} {leads_path} was accepted ({resp.status})",
+                    file=sys.stderr,
+                )
+                return 1
+        except urllib.error.HTTPError as exc:
+            if exc.code != 401:
+                print(
+                    f"ERROR: unauthenticated {leads_method} {leads_path} returned {exc.code}, expected 401",
+                    file=sys.stderr,
+                )
+                return 1
+            print("  -> 401 (expected: sign-in required)")
 
     # Verify Users signup + status update persist to NOVARAUsers.
     user_smoke_email = "deploy.smoke.user@novara.test"

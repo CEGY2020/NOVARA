@@ -782,12 +782,30 @@
     return hash === "pipeline" ? "pipeline" : "list";
   }
 
+  function leadsAuthHeaders() {
+    var headers = { Accept: "application/json" };
+    try {
+      var token = window.NovaraAuth && NovaraAuth.getToken ? NovaraAuth.getToken() : (sessionStorage.getItem("novaraToken") || localStorage.getItem("novaraToken") || "");
+      if (token) headers.Authorization = "Bearer " + token;
+    } catch (e) {}
+    return headers;
+  }
+
+  function redirectLeadsToLogin() {
+    var page = (window.location.pathname.split("/").pop() || "leads.html") + window.location.search + window.location.hash;
+    window.location.replace("login.html?next=" + encodeURIComponent(page));
+  }
+
   function loadLeads() {
     setStatus("Loading leads…", false);
     var api = window.NovaraApi;
     var request = api
       ? api.getLeads()
-      : fetch("/api/leads").then(function (response) {
+      : fetch("/api/leads", { headers: leadsAuthHeaders(), cache: "no-store" }).then(function (response) {
+          if (response.status === 401) {
+            redirectLeadsToLogin();
+            return new Promise(function () {});
+          }
           return response.json().then(function (body) {
             if (!response.ok) {
               var detail = body && (body.detail || body.error);

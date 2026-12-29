@@ -4978,7 +4978,33 @@ def handle_mgmt_company_write_request(
         }
 
 
-def handle_leads_request() -> tuple[int, dict]:
+LEADS_ALLOWED_ROLES = ("aem", "sales")
+
+
+def authorize_leads_access(
+    headers: dict | None,
+) -> tuple[int, dict] | None:
+    """Require an active AEM or Sales session for any leads route.
+
+    Returns None when access is allowed, otherwise a (status, payload) error.
+    """
+    user, error = optional_auth_user(headers)
+    if error or not user:
+        return 401, {"error": error or "Sign in to view leads."}
+    role = str(user.get("role") or "").strip().lower()
+    if role not in LEADS_ALLOWED_ROLES:
+        return 403, {
+            "error": "Leads are available to AEM administrators and sales users."
+        }
+    return None
+
+
+def handle_leads_request(
+    *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_leads_access(headers)
+    if denied is not None:
+        return denied
     try:
         return 200, scan_leads()
     except Exception as exc:  # noqa: BLE001
@@ -5006,7 +5032,11 @@ def handle_lead_write_request(
     *,
     mode: str,
     lead_id: str | None = None,
+    headers: dict | None = None,
 ) -> tuple[int, dict]:
+    denied = authorize_leads_access(headers)
+    if denied is not None:
+        return denied
     payload = dict(body or {}) if isinstance(body, dict) else body
     if lead_id:
         if not isinstance(payload, dict):
@@ -5646,17 +5676,17 @@ def route_request(
         return 405, {"error": "Method not allowed"}
     if normalized.endswith("/api/leads") or normalized == "/leads":
         if method == "GET":
-            return handle_leads_request()
+            return handle_leads_request(headers=headers)
         if method == "POST":
-            return handle_lead_write_request(body, mode="create")
+            return handle_lead_write_request(body, mode="create", headers=headers)
         if method == "PUT":
-            return handle_lead_write_request(body, mode="update")
+            return handle_lead_write_request(body, mode="update", headers=headers)
         return 405, {"error": "Method not allowed"}
     lead_path_id = _lead_id_from_path(normalized)
     if lead_path_id is not None:
         if method == "PUT":
             return handle_lead_write_request(
-                body, mode="update", lead_id=lead_path_id
+                body, mode="update", lead_id=lead_path_id, headers=headers
             )
         return 405, {"error": "Method not allowed"}
     if (
