@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlparse
 
 import novara_api
 import customer_forms
+import onboarding_jobs
 
 DEFAULT_PORT = int(os.environ.get("PORT", "8000"))
 
@@ -33,6 +34,10 @@ class NovaraHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        if "/api/onboarding-jobs" in parsed.path:
+            status, payload = onboarding_jobs.route("GET", parsed.path, headers=dict(self.headers), query=parse_qs(parsed.query))
+            self._send_json(status, payload)
+            return
         if parsed.path.startswith("/api/customer-forms/"):
             status, payload = customer_forms.route("GET", parsed.path, headers=dict(self.headers), query=parse_qs(parsed.query))
             self._send_json(status, payload)
@@ -144,6 +149,12 @@ class NovaraHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if "/api/onboarding-jobs" in parsed.path:
+            body = self._read_json_body()
+            if body is not None:
+                status, payload = onboarding_jobs.route("POST", parsed.path, headers=dict(self.headers), body=body)
+                self._send_json(status, payload)
+            return
         if parsed.path.startswith("/api/customer-forms/"):
             body = self._read_json_body()
             if body is not None:
@@ -207,6 +218,12 @@ class NovaraHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         parsed = urlparse(self.path)
+        if "/api/onboarding-jobs" in parsed.path:
+            body = self._read_json_body()
+            if body is not None:
+                status, payload = onboarding_jobs.route("PUT", parsed.path, headers=dict(self.headers), body=body)
+                self._send_json(status, payload)
+            return
         upload_key = novara_api._local_upload_key_from_path(parsed.path)
         if upload_key is not None:
             raw = self._read_raw_body()

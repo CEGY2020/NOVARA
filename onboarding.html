@@ -8,13 +8,28 @@
     body { font-family: Arial, sans-serif; background: #f5f7fa; margin: 0; padding: 40px 20px; color: #202124; }
     .container { max-width: 640px; margin: 0 auto; background: white; padding: 40px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     h1 { font-size: 28px; margin-bottom: 8px; color: #1a73e8; }
+    h2 { font-size: 22px; margin: 0 0 12px; }
     .subtitle { color: #5f6368; margin-bottom: 24px; }
     p { line-height: 1.6; margin-bottom: 16px; }
     .btn { display: inline-block; background: #1a73e8; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-size: 16px; margin-top: 16px; }
-    .note { margin-top: 32px; padding: 16px; background: #e8f0fe; border-radius: 4px; font-size: 14px; }
+    .btn.secondary { background: white; color: #1a73e8; border: 1px solid #1a73e8; }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .choices { display: flex; gap: 12px; flex-wrap: wrap; }
+    .note { margin-top: 24px; padding: 16px; background: #e8f0fe; border-radius: 4px; font-size: 14px; }
+    .note.success { background: #e6f4ea; }
+    .note.warn { background: #fef7e0; }
     label { display: block; margin-bottom: 16px; font-weight: bold; }
     input, select, textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px; font: inherit; font-weight: normal; border: 1px solid #c4c7cc; border-radius: 4px; }
     button.btn { border: 0; cursor: pointer; }
+    button.btn.secondary { border: 1px solid #1a73e8; }
+    .linkbtn { background: none; border: 0; color: #1a73e8; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+    ul.jobs { list-style: none; padding: 0; margin: 0 0 8px; }
+    ul.jobs li { border: 1px solid #dadce0; border-radius: 6px; margin-bottom: 10px; }
+    ul.jobs button { display: block; width: 100%; text-align: left; background: white; border: 0; padding: 14px 16px; cursor: pointer; font: inherit; border-radius: 6px; }
+    ul.jobs button:hover, ul.jobs button:focus { background: #f1f6fe; }
+    .job-id { font-weight: bold; color: #1a73e8; }
+    .job-meta { display: block; color: #5f6368; font-size: 14px; margin-top: 4px; }
+    .job-ref { font-size: 14px; color: #5f6368; }
     [hidden] { display: none !important; }
     @media (max-width: 480px) { body { padding: 16px; } .container { padding: 24px; } }
   </style>
@@ -24,7 +39,79 @@
     <h1>Property Onboarding</h1>
     <div class="subtitle">Operational Intelligence Platform</div>
     <p id="signedInAs"></p>
+
+    <section id="loadingStep" aria-live="polite">
+      <p>Checking your jobs…</p>
+    </section>
+
+    <section id="continuePrompt" hidden>
+      <h2>Continue an existing job?</h2>
+      <p id="continueSummary"></p>
+      <div class="choices">
+        <button class="btn" type="button" id="continueYes">Yes, continue an existing job</button>
+        <button class="btn secondary" type="button" id="continueNo">No, start a new job</button>
+      </div>
+    </section>
+
+    <section id="jobListSection" hidden>
+      <h2 id="jobListTitle">Your open jobs</h2>
+      <ul class="jobs" id="jobList"></ul>
+      <p><button class="linkbtn" type="button" id="toggleClosed" hidden></button></p>
+      <div class="choices">
+        <button class="btn secondary" type="button" id="listNewJob">Start a new job</button>
+        <button class="btn secondary" type="button" id="listBack">Back</button>
+      </div>
+    </section>
+
+    <section id="jobDetailSection" hidden>
+      <h2>Job <span id="detailJobId" class="job-id"></span></h2>
+      <p class="job-ref" id="detailMeta"></p>
+      <div class="note" id="detailNotice" role="status" aria-live="polite" hidden></div>
+      <form id="jobDetailForm">
+        <label for="detailCompany">Company or contractor bringing in this project
+          <input id="detailCompany" name="company" maxlength="160" required>
+        </label>
+        <label for="detailProjectType">Project type
+          <select id="detailProjectType" name="projectType" required>
+            <option value="">Select a project type</option>
+            <option value="AEM">AEM — Advanced Energy Management</option>
+            <option value="PHEEP">PHEEP — Pool heating</option>
+          </select>
+        </label>
+        <label for="detailPropertyName">Property name (optional)
+          <input id="detailPropertyName" name="propertyName" maxlength="160">
+        </label>
+        <label for="detailPropertyAddress">Property address
+          <input id="detailPropertyAddress" name="propertyAddress" maxlength="250" required>
+        </label>
+        <label for="detailContactName">Contact name
+          <input id="detailContactName" name="contactName" maxlength="120" required>
+        </label>
+        <label for="detailContactEmail">Contact email
+          <input id="detailContactEmail" name="contactEmail" type="email" maxlength="160" required>
+        </label>
+        <label for="detailContactPhone">Contact phone (optional)
+          <input id="detailContactPhone" name="contactPhone" type="tel" maxlength="40">
+        </label>
+        <label for="detailStatus">Status
+          <select id="detailStatus" name="status"></select>
+        </label>
+        <label for="detailNotes">Additional details (optional)
+          <textarea id="detailNotes" name="notes" rows="3" maxlength="2000"></textarea>
+        </label>
+        <div class="choices">
+          <button class="btn" type="submit" id="detailSave">Save changes</button>
+          <button class="btn secondary" type="button" id="detailBack">Back to my jobs</button>
+        </div>
+      </form>
+      <div class="note" id="detailStatusMsg" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="newJobSection" hidden>
+    <h2>Start a new job</h2>
     <p>To begin, identify your company, choose the project type, and enter the property address and contact information.</p>
+    <p id="jobsUnavailable" class="note warn" hidden>Your saved jobs can't be loaded right now, so you can start a new job below.</p>
+    <p id="jobMissing" class="note warn" hidden></p>
     <form id="onboardingForm">
       <label for="company">Company or contractor bringing in this project
         <input id="company" name="company" autocomplete="organization" maxlength="160" required>
@@ -35,6 +122,9 @@
           <option value="AEM">AEM — Advanced Energy Management</option>
           <option value="PHEEP">PHEEP — Pool heating</option>
         </select>
+      </label>
+      <label for="propertyName">Property name (optional)
+        <input id="propertyName" name="propertyName" maxlength="160">
       </label>
       <label for="propertyAddress">Property address
         <input id="propertyAddress" name="propertyAddress" autocomplete="street-address" maxlength="250" required>
@@ -51,22 +141,45 @@
       <label for="notes">Additional details (optional)
         <textarea id="notes" name="notes" rows="3" maxlength="500"></textarea>
       </label>
-      <button class="btn" type="submit">Prepare Onboarding Email</button>
+      <button class="btn" type="submit" id="submitNewJob">Submit Onboarding</button>
     </form>
     <div class="note" id="emailStatus" role="status" aria-live="polite" hidden></div>
-    <div class="note">
+    <div class="note" id="emailNote">
       Your email app will open with these details addressed to <a href="mailto:forms@oipl.app">forms@oipl.app</a>.
       Review the email and send it to submit your onboarding form. Our team will confirm receipt and let you know the next steps.
       You can also email a scanned or completed form directly to that address.
     </div>
+    <p id="backToJobs" hidden><button class="linkbtn" type="button" id="newBackToJobs">Back to my jobs</button></p>
+    </section>
+
     <p id="adminUpload" hidden style="margin-top:16px;"><a href="customer-form-upload.html">Upload Customer Forms</a></p>
     <p style="margin-top:24px;"><a id="homeLink" href="index.html">Go to my dashboard</a> · <a href="start-onboarding.html">Back to Start Onboarding</a></p>
   </main>
   <script src="role.js"></script>
   <script src="auth.js"></script>
+  <script src="api-config.js"></script>
   <script>
     (function () {
       "use strict";
+      var STEPS = ["loadingStep", "continuePrompt", "jobListSection", "jobDetailSection", "newJobSection"];
+      var STATUSES = ["Submitted", "In Progress", "On Hold", "Completed", "Closed", "Cancelled"];
+      var FIELDS = [
+        ["Company", "company"],
+        ["Project type", "projectType"],
+        ["Property name", "propertyName"],
+        ["Property address", "propertyAddress"],
+        ["Contact name", "contactName"],
+        ["Contact email", "contactEmail"],
+        ["Contact phone", "contactPhone"],
+        ["Additional details", "notes"]
+      ];
+      var jobs = [];          // open jobs
+      var allJobs = [];       // includes closed
+      var jobsAvailable = false;
+      var showClosed = false;
+      var currentJob = null;
+      var cameFromList = false;
+
       function el(id) { return document.getElementById(id); }
       function currentUser() {
         try { return window.NovaraAuth ? NovaraAuth.getCurrentUser() : null; }
@@ -76,11 +189,287 @@
         var user = currentUser();
         if (!user) {
           el("onboardingContent").hidden = true;
-          window.location.replace("login.html?next=onboarding.html");
+          window.location.replace("login.html?next=" + encodeURIComponent("onboarding.html" + window.location.search));
           return null;
         }
         return user;
       }
+      function showStep(name) {
+        STEPS.forEach(function (id) { el(id).hidden = id !== name; });
+      }
+      function apiBase() {
+        var base = window.NOVARA_API_BASE;
+        return base ? String(base).replace(/\/+$/, "") : "";
+      }
+      function apiUrl(path) { return apiBase() + path; }
+      function apiFetch(path, method, payload) {
+        var headers = { Accept: "application/json" };
+        var token = "";
+        try { token = NovaraAuth.getToken() || ""; } catch (e) {}
+        if (token) headers.Authorization = "Bearer " + token;
+        var options = { method: method || "GET", headers: headers, cache: "no-store" };
+        if (payload) {
+          headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(payload);
+        }
+        var timer = null;
+        if (window.AbortController) {
+          var controller = new AbortController();
+          options.signal = controller.signal;
+          timer = setTimeout(function () { controller.abort(); }, 12000);
+        }
+        return fetch(apiUrl(path), options).then(function (response) {
+          return response.text().then(function (text) {
+            var body = null;
+            try { body = text ? JSON.parse(text) : {}; } catch (e) { body = null; }
+            return { status: response.status, ok: response.ok, body: body };
+          });
+        }).then(function (result) {
+          if (timer) clearTimeout(timer);
+          return result;
+        }, function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        });
+      }
+      function formatWhen(value) {
+        if (!value) return "";
+        var d = new Date(value);
+        if (isNaN(d.getTime())) return value;
+        try {
+          return d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) + " PT";
+        } catch (e) { return d.toLocaleString(); }
+      }
+      function propertyLabel(job) {
+        var name = (job.propertyName || "").trim();
+        var address = (job.propertyAddress || "").trim();
+        if (name && address) return name + " — " + address;
+        return name || address || "(no property entered)";
+      }
+      function setJobParam(jobId) {
+        try {
+          var url = new URL(window.location.href);
+          if (jobId) url.searchParams.set("job", jobId);
+          else url.searchParams.delete("job");
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        } catch (e) {}
+      }
+      function requestedJob() {
+        try { return (new URLSearchParams(window.location.search).get("job") || "").trim().toUpperCase(); }
+        catch (e) { return ""; }
+      }
+
+      function renderList() {
+        var list = el("jobList");
+        list.textContent = "";
+        var rows = showClosed ? allJobs : jobs;
+        el("jobListTitle").textContent = showClosed ? "All your jobs" : "Your open jobs";
+        if (!rows.length) {
+          var empty = document.createElement("li");
+          empty.style.padding = "14px 16px";
+          empty.textContent = showClosed ? "You have no jobs yet." : "You have no open jobs.";
+          list.appendChild(empty);
+        }
+        rows.forEach(function (job) {
+          var li = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.setAttribute("data-job-id", job.jobId);
+          var id = document.createElement("span");
+          id.className = "job-id";
+          id.textContent = job.jobId;
+          var prop = document.createElement("span");
+          prop.className = "job-meta";
+          prop.textContent = propertyLabel(job) + (job.projectType ? " · " + job.projectType : "");
+          var meta = document.createElement("span");
+          meta.className = "job-meta";
+          meta.textContent = "Status: " + (job.status || "Submitted") +
+            (job.updatedAt ? " · Last updated " + formatWhen(job.updatedAt) : "") +
+            (job.assignee ? " · Owner: " + job.assignee : "");
+          button.appendChild(id);
+          button.appendChild(prop);
+          button.appendChild(meta);
+          button.addEventListener("click", function () { openJob(job.jobId); });
+          li.appendChild(button);
+          list.appendChild(li);
+        });
+        var closedCount = allJobs.length - jobs.length;
+        var toggle = el("toggleClosed");
+        toggle.hidden = closedCount <= 0 && !showClosed;
+        toggle.textContent = showClosed ? "Show open jobs only" : "Show closed jobs too (" + closedCount + ")";
+        showStep("jobListSection");
+      }
+
+      function fillDetail(job) {
+        currentJob = job;
+        el("detailJobId").textContent = job.jobId;
+        var meta = [];
+        if (job.assignee) meta.push("Owner / assignee: " + job.assignee);
+        if (job.submittedByEmail) meta.push("Submitted by " + (job.submittedByName || job.submittedByEmail));
+        if (job.createdAt) meta.push("Created " + formatWhen(job.createdAt));
+        if (job.updatedAt) meta.push("Last updated " + formatWhen(job.updatedAt));
+        el("detailMeta").textContent = meta.join(" · ");
+        el("detailCompany").value = job.company || "";
+        el("detailProjectType").value = job.projectType || "";
+        el("detailPropertyName").value = job.propertyName || "";
+        el("detailPropertyAddress").value = job.propertyAddress || "";
+        el("detailContactName").value = job.contactName || "";
+        el("detailContactEmail").value = job.contactEmail || "";
+        el("detailContactPhone").value = job.contactPhone || "";
+        el("detailNotes").value = job.notes || "";
+        var select = el("detailStatus");
+        select.textContent = "";
+        var statuses = STATUSES.slice();
+        if (job.status && statuses.indexOf(job.status) === -1) statuses.unshift(job.status);
+        statuses.forEach(function (s) {
+          var option = document.createElement("option");
+          option.value = s;
+          option.textContent = s;
+          select.appendChild(option);
+        });
+        select.value = job.status || "Submitted";
+        el("detailStatusMsg").hidden = true;
+        var link = window.location.origin + window.location.pathname + "?job=" + encodeURIComponent(job.jobId);
+        var notice = el("detailNotice");
+        notice.textContent = "";
+        notice.appendChild(document.createTextNode("Reference link for this job: "));
+        var a = document.createElement("a");
+        a.href = link;
+        a.textContent = link;
+        notice.appendChild(a);
+        notice.hidden = false;
+        setJobParam(job.jobId);
+        showStep("jobDetailSection");
+      }
+
+      function openJob(jobId) {
+        if (!checkUser()) return;
+        var known = allJobs.filter(function (j) { return j.jobId === jobId; })[0];
+        cameFromList = true;
+        if (known) { fillDetail(known); return; }
+        apiFetch("/api/onboarding-jobs/" + encodeURIComponent(jobId), "GET").then(function (res) {
+          if (res.ok && res.body && res.body.job) { fillDetail(res.body.job); return; }
+          showNewJob();
+          var missing = el("jobMissing");
+          missing.textContent = "Job " + jobId + " was not found for your account.";
+          missing.hidden = false;
+        }).catch(function () {
+          showNewJob();
+        });
+      }
+
+      function showNewJob() {
+        setJobParam("");
+        el("backToJobs").hidden = !(jobsAvailable && allJobs.length);
+        showStep("newJobSection");
+      }
+
+      function showPromptOrNew() {
+        setJobParam("");
+        if (jobsAvailable && allJobs.length) {
+          el("continueSummary").textContent = jobs.length
+            ? "You have " + jobs.length + " open job" + (jobs.length === 1 ? "" : "s") + (allJobs.length > jobs.length ? " and " + (allJobs.length - jobs.length) + " closed" : "") + "."
+            : "You have " + allJobs.length + " closed job" + (allJobs.length === 1 ? "" : "s") + ".";
+          showStep("continuePrompt");
+        } else {
+          showNewJob();
+        }
+      }
+
+      function loadJobs() {
+        showStep("loadingStep");
+        return Promise.all([
+          apiFetch("/api/onboarding-jobs", "GET"),
+          apiFetch("/api/onboarding-jobs?includeClosed=1", "GET")
+        ]).then(function (results) {
+          var open = results[0], all = results[1];
+          if (open.status === 401 || all.status === 401) {
+            // Session rejected by the server: send the user back to sign in.
+            if (NovaraAuth.getToken()) {
+              NovaraAuth.clearCurrentUser();
+              window.location.replace("login.html?next=" + encodeURIComponent("onboarding.html" + window.location.search));
+              return;
+            }
+          }
+          if (!open.ok || !open.body || !Array.isArray(open.body.jobs)) {
+            jobsAvailable = false;
+            jobs = [];
+            allJobs = [];
+            el("jobsUnavailable").hidden = false;
+            showNewJob();
+            var wanted = requestedJob();
+            if (wanted) {
+              el("jobMissing").textContent = "Job " + wanted + " can't be opened right now because saved jobs aren't available.";
+              el("jobMissing").hidden = false;
+            }
+            return;
+          }
+          jobsAvailable = true;
+          el("jobsUnavailable").hidden = true;
+          jobs = open.body.jobs;
+          allJobs = (all.ok && all.body && Array.isArray(all.body.jobs)) ? all.body.jobs : jobs.slice();
+          var wantedId = requestedJob();
+          if (wantedId) {
+            var found = allJobs.filter(function (j) { return String(j.jobId).toUpperCase() === wantedId; })[0];
+            if (found) { cameFromList = true; fillDetail(found); return; }
+            openJob(wantedId);
+            return;
+          }
+          showPromptOrNew();
+        }).catch(function () {
+          jobsAvailable = false;
+          jobs = [];
+          allJobs = [];
+          el("jobsUnavailable").hidden = false;
+          showNewJob();
+        });
+      }
+
+      function collectNewJob() {
+        for (var i = 0; i < FIELDS.length; i++) {
+          var input = el(FIELDS[i][1]);
+          if (input.required && !input.value.trim()) {
+            input.value = "";
+            input.reportValidity();
+            return null;
+          }
+        }
+        var data = {};
+        FIELDS.forEach(function (f) { data[f[1]] = el(f[1]).value.trim(); });
+        return data;
+      }
+
+      function mailtoFor(data, active, jobId) {
+        var lines = [jobId ? "Property onboarding form — job " + jobId : "New property onboarding form", ""];
+        if (jobId) lines.push("Job ID: " + jobId);
+        FIELDS.forEach(function (field) {
+          if (field[1] === "propertyName" && !data.propertyName) return;
+          lines.push(field[0] + ": " + (data[field[1]] || ""));
+        });
+        lines.push("Submitted by account: " + active.email);
+        var subject = (jobId ? "Property onboarding " + jobId : "New property onboarding form") + " — " + data.projectType + " — " + data.company;
+        return "mailto:forms@oipl.app?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
+      }
+
+      function showEmailStatus(message, href, linkText, kind) {
+        var status = el("emailStatus");
+        status.textContent = message + " ";
+        status.className = "note" + (kind ? " " + kind : "");
+        if (href) {
+          var again = document.createElement("a");
+          again.href = href;
+          again.textContent = linkText;
+          status.appendChild(again);
+        }
+        status.hidden = false;
+      }
+
+      function emailFallback(data, active, reason) {
+        var href = mailtoFor(data, active, "");
+        showEmailStatus(reason + " Your email still needs to be sent from your email app.", href, "Open the prepared email", "warn");
+        window.location.href = href;
+      }
+
       var user = checkUser();
       if (!user) return;
 
@@ -92,44 +481,107 @@
       el("adminUpload").hidden = !NovaraAuth.isAemUser(user);
       el("onboardingContent").hidden = false;
 
+      el("continueYes").addEventListener("click", function () { showClosed = false; renderList(); });
+      el("continueNo").addEventListener("click", showNewJob);
+      el("toggleClosed").addEventListener("click", function () { showClosed = !showClosed; renderList(); });
+      el("listNewJob").addEventListener("click", showNewJob);
+      el("listBack").addEventListener("click", showPromptOrNew);
+      el("newBackToJobs").addEventListener("click", function () { showClosed = false; renderList(); });
+      el("detailBack").addEventListener("click", function () {
+        setJobParam("");
+        if (cameFromList && allJobs.length) renderList();
+        else showPromptOrNew();
+      });
+
+      el("jobDetailForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!checkUser() || !currentJob) return;
+        var form = el("jobDetailForm");
+        if (!form.reportValidity()) return;
+        var payload = {
+          company: el("detailCompany").value.trim(),
+          projectType: el("detailProjectType").value,
+          propertyName: el("detailPropertyName").value.trim(),
+          propertyAddress: el("detailPropertyAddress").value.trim(),
+          contactName: el("detailContactName").value.trim(),
+          contactEmail: el("detailContactEmail").value.trim(),
+          contactPhone: el("detailContactPhone").value.trim(),
+          status: el("detailStatus").value,
+          notes: el("detailNotes").value.trim()
+        };
+        var save = el("detailSave");
+        save.disabled = true;
+        var jobId = currentJob.jobId;
+        apiFetch("/api/onboarding-jobs/" + encodeURIComponent(jobId), "PUT", payload).then(function (res) {
+          save.disabled = false;
+          var msg = el("detailStatusMsg");
+          if (res.ok && res.body && res.body.job) {
+            var updated = res.body.job;
+            allJobs = allJobs.map(function (j) { return j.jobId === updated.jobId ? updated : j; });
+            jobs = allJobs.filter(function (j) { return j.open !== false; });
+            if (!allJobs.some(function (j) { return j.jobId === updated.jobId; })) allJobs.push(updated);
+            fillDetail(updated);
+            msg.textContent = "Saved changes to " + updated.jobId + ".";
+            msg.className = "note success";
+            msg.hidden = false;
+            return;
+          }
+          msg.textContent = (res.body && res.body.error) ? res.body.error : "Your changes couldn't be saved right now. Please try again later.";
+          msg.className = "note warn";
+          msg.hidden = false;
+        }).catch(function () {
+          save.disabled = false;
+          var msg = el("detailStatusMsg");
+          msg.textContent = "Your changes couldn't be saved right now. Please try again later.";
+          msg.className = "note warn";
+          msg.hidden = false;
+        });
+      });
+
       el("onboardingForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var active = checkUser();
         if (!active) return;
-        var fields = [
-          ["Company", "company"],
-          ["Project type", "projectType"],
-          ["Property address", "propertyAddress"],
-          ["Contact name", "contactName"],
-          ["Contact email", "contactEmail"],
-          ["Contact phone", "contactPhone"],
-          ["Additional details", "notes"]
-        ];
-        for (var i = 0; i < fields.length; i++) {
-          var input = el(fields[i][1]);
-          if (input.required && !input.value.trim()) {
-            input.value = "";
-            input.reportValidity();
+        var data = collectNewJob();
+        if (!data) return;
+        if (!jobsAvailable) {
+          emailFallback(data, active, "");
+          return;
+        }
+        var button = el("submitNewJob");
+        button.disabled = true;
+        apiFetch("/api/onboarding-jobs", "POST", data).then(function (res) {
+          button.disabled = false;
+          if (res.status === 400) {
+            showEmailStatus((res.body && res.body.error) || "Please check the form and try again.", "", "", "warn");
             return;
           }
-        }
-        var lines = ["New property onboarding form", ""];
-        fields.forEach(function (field) {
-          lines.push(field[0] + ": " + el(field[1]).value.trim());
+          if (res.ok && res.body && res.body.job && res.body.job.jobId) {
+            var job = res.body.job;
+            allJobs.unshift(job);
+            if (job.open !== false) jobs.unshift(job);
+            var href = mailtoFor(data, active, job.jobId);
+            showEmailStatus("Job " + job.jobId + " was created. " + (job.assignee || data.company) + " is the owner of this job. You can also send a copy by email:", href, "Open the notification email", "success");
+            var status = el("emailStatus");
+            status.appendChild(document.createTextNode(" · "));
+            var open = document.createElement("a");
+            open.href = "onboarding.html?job=" + encodeURIComponent(job.jobId);
+            open.textContent = "Open " + job.jobId;
+            status.appendChild(open);
+            el("onboardingForm").reset();
+            el("company").value = active.company || "";
+            el("contactName").value = active.fullName || "";
+            el("contactEmail").value = active.email || "";
+            return;
+          }
+          emailFallback(data, active, "The job couldn't be saved to the platform.");
+        }).catch(function () {
+          button.disabled = false;
+          emailFallback(data, active, "The job couldn't be saved to the platform.");
         });
-        lines.push("Submitted by account: " + active.email);
-        var subject = "New property onboarding form — " + el("projectType").value + " — " + el("company").value.trim();
-        var href = "mailto:forms@oipl.app?subject=" + encodeURIComponent(subject) +
-          "&body=" + encodeURIComponent(lines.join("\r\n"));
-        var status = el("emailStatus");
-        status.textContent = "Your email still needs to be sent from your email app. ";
-        var again = document.createElement("a");
-        again.href = href;
-        again.textContent = "Open the prepared email";
-        status.appendChild(again);
-        status.hidden = false;
-        window.location.href = href;
       });
+
+      loadJobs();
       window.addEventListener("pageshow", checkUser);
     })();
   </script>
