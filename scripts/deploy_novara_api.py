@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Deploy NOVARA Lambda + HTTP API and wire frontend/Amplify to it."""
 
+# Redeploy for job-type onboarding forms (formType and formData).
+
 from __future__ import annotations
 
 import argparse
