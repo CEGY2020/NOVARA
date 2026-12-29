@@ -101,11 +101,11 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             )
             return
         if parsed.path == "/api/owners":
-            status, payload = novara_api.handle_owners_request()
+            status, payload = novara_api.handle_owners_request(headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path == "/api/mgmt-companies":
-            status, payload = novara_api.handle_mgmt_companies_request()
+            status, payload = novara_api.handle_mgmt_companies_request(headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path == "/api/leads":
@@ -116,17 +116,17 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             "/api/settings/utilityapi",
             "/api/utilityapi/settings",
         ):
-            status, payload = novara_api.handle_utilityapi_settings_request()
+            status, payload = novara_api.handle_utilityapi_settings_request(headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path in ("/api/utility-bills", "/api/bills"):
             params = parse_qs(parsed.query)
-            status, payload = novara_api.handle_utility_bills_request(params)
+            status, payload = novara_api.handle_utility_bills_request(params, headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path == "/api/users":
             params = parse_qs(parsed.query)
-            status, payload = novara_api.handle_users_request(params)
+            status, payload = novara_api.handle_users_request(params, headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path in ("/api/users/session", "/api/session"):
@@ -138,7 +138,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             self._send_json(status, payload)
             return
         if parsed.path in ("/api/users/preapproved", "/users/preapproved"):
-            status, payload = novara_api.handle_preapproved_list_request()
+            status, payload = novara_api.handle_preapproved_list_request(headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path == "/api/health":
@@ -180,7 +180,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             body = self._read_json_body()
             if body is None:
                 return
-            status, payload = novara_api.handle_preapproved_add_request(body)
+            status, payload = novara_api.handle_preapproved_add_request(body, headers=dict(self.headers))
             self._send_json(status, payload)
             return
         if parsed.path == "/api/photos":
@@ -269,7 +269,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
         preapproved_email = novara_api._preapproved_email_from_path(parsed.path)
         if preapproved_email is not None:
             status, payload = novara_api.handle_preapproved_remove_request(
-                preapproved_email
+                preapproved_email, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return
@@ -280,7 +280,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             return
         owner_path_id = novara_api._owner_id_from_path(parsed.path)
         if owner_path_id is not None:
-            status, payload = novara_api.handle_owner_delete_request(owner_path_id)
+            status, payload = novara_api.handle_owner_delete_request(owner_path_id, headers=dict(self.headers))
             self._send_json(status, payload)
             return
         photo_path_id = novara_api._photo_id_from_path(parsed.path)
@@ -325,7 +325,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             body = self._read_json_body()
             if body is None:
                 return
-            status, payload = novara_api.handle_owner_write_request(body, mode=mode)
+            status, payload = novara_api.handle_owner_write_request(body, mode=mode, headers=dict(self.headers))
             self._send_json(status, payload)
             return
         owner_path_id = novara_api._owner_id_from_path(parsed.path)
@@ -334,7 +334,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             if body is None:
                 return
             status, payload = novara_api.handle_owner_write_request(
-                body, mode=mode, owner_id=owner_path_id
+                body, mode=mode, owner_id=owner_path_id, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return
@@ -343,7 +343,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             if body is None:
                 return
             status, payload = novara_api.handle_mgmt_company_write_request(
-                body, mode=mode
+                body, mode=mode, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return
@@ -353,7 +353,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             if body is None:
                 return
             status, payload = novara_api.handle_mgmt_company_write_request(
-                body, mode=mode, company_id=mgmt_company_path_id
+                body, mode=mode, company_id=mgmt_company_path_id, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return
@@ -384,7 +384,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             if body is None:
                 return
             status, payload = novara_api.handle_utilityapi_settings_write_request(
-                body
+                body, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return
@@ -393,7 +393,7 @@ class NovaraHandler(SimpleHTTPRequestHandler):
             if body is None:
                 return
             status, payload = novara_api.handle_utility_bill_write_request(
-                body, mode=mode
+                body, mode=mode, headers=dict(self.headers)
             )
             self._send_json(status, payload)
             return

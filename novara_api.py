@@ -4548,10 +4548,229 @@ def handle_savings_request(params: dict[str, list[str]]) -> tuple[int, dict]:
         }
 
 
+
+DIRECTORY_WRITE_ROLES = ("aem", "sales")
+FULL_SITE_ROLES = ("aem", "sales")
+
+
+def _session_role(user: dict | None) -> str:
+    return str((user or {}).get("role") or "").strip().lower()
+
+
+def require_session(
+    headers: dict | None, message: str = "Sign in to continue."
+) -> tuple[dict | None, tuple[int, dict] | None]:
+    """Return (user, None) for a valid active session, else (None, (401, error))."""
+    user, error = optional_auth_user(headers)
+    if error or not user:
+        return None, (401, {"error": error or message})
+    return user, None
+
+
+def authorize_aem_admin(
+    headers: dict | None, message: str
+) -> tuple[int, dict] | None:
+    _actor, denied = _user_admin(headers)
+    if denied is not None:
+        status, _payload = denied
+        if status == 403:
+            return 403, {"error": message}
+        return denied
+    return None
+
+
+def authorize_directory_write(
+    headers: dict | None, label: str
+) -> tuple[int, dict] | None:
+    user, denied = require_session(headers, f"Sign in to manage {label}.")
+    if denied is not None:
+        return denied
+    if _session_role(user) not in DIRECTORY_WRITE_ROLES:
+        return 403, {
+            "error": f"Only AEM administrators and sales users can manage {label}."
+        }
+    return None
+
+
+def _mgmt_company_keys_for_user(user: dict) -> set[str]:
+    """Lower-cased MgmtCompanyIDs and names that identify a mgmt user's company."""
+    keys: set[str] = set()
+    company = _as_text(user.get("company") or "").strip()
+    if company:
+        keys.add(company.casefold())
+    user_id = _as_text(user.get("userId") or "")
+    if user_id:
+        try:
+            raw = find_user_by_id(user_id) or {}
+        except Exception:  # noqa: BLE001
+            raw = {}
+        for field in ("MgmtCompanyID", "mgmtCompanyId", "MgmtCompany", "mgmtCompany"):
+            value = _as_text(raw.get(field) or "").strip()
+            if value:
+                keys.add(value.casefold())
+    try:
+        companies = scan_mgmt_companies().get("mgmtCompanies") or []
+    except Exception:  # noqa: BLE001
+        companies = []
+    for row in companies:
+        cid = _as_text(row.get("mgmtCompanyId") or "").strip()
+        name = _as_text(row.get("name") or row.get("mgmtCompanyName") or "").strip()
+        if (cid and cid.casefold() in keys) or (name and name.casefold() in keys):
+            if cid:
+                keys.add(cid.casefold())
+            if name:
+                keys.add(name.casefold())
+    return keys
+
+
+def site_scope_for_user(user: dict) -> tuple[str, object]:
+    """Return ("all"|"owner"|"mgmt"|"none", scope value) for site visibility."""
+    role = _session_role(user)
+    if role in FULL_SITE_ROLES:
+        return "all", None
+    if role == "mgmt":
+        return "mgmt", _mgmt_company_keys_for_user(user)
+    scope = owner_scope_id(user)
+    if role == "owner":
+        return "owner", scope or ""
+    if scope:
+        # Other roles (e.g. contractor) linked to an owner see that owner's sites.
+        return "owner", scope
+    return "none", None
+
+
+def site_in_scope(site: dict, kind: str, value: object) -> bool:
+    if kind == "all":
+        return True
+    if kind == "owner":
+        return bool(value) and site_belongs_to_owner(site, str(value))
+    if kind == "mgmt":
+        keys = value if isinstance(value, set) else set()
+        if not keys or not isinstance(site, dict):
+            return False
+        for field in ("mgmtCompanyId", "mgmtCompany", "MgmtCompanyID", "MgmtCompany"):
+            text = _as_text(site.get(field) or "").strip().casefold()
+            if text and text in keys:
+                return True
+        return False
+    return False
+
+
+def filter_sites_for_user(payload: dict, user: dict) -> dict:
+    kind, value = site_scope_for_user(user)
+    if kind == "all":
+        return payload
+    sites = [
+        site
+        for site in list(payload.get("sites") or [])
+        if site_in_scope(site, kind, value)
+    ]
+    filtered = dict(payload)
+    filtered["sites"] = sites
+    filtered["count"] = len(sites)
+    if kind == "owner":
+        filtered["scopedOwnerId"] = value or ""
+    elif kind == "mgmt":
+        filtered["scopedMgmtCompany"] = sorted(value) if isinstance(value, set) else []
+    return filtered
+
+
+def authorize_signed_in(
+    headers: dict | None, message: str = "Sign in to continue."
+) -> tuple[dict | None, tuple[int, dict] | None]:
+    """Any active session. Returns (user, None) or (None, (401, error))."""
+    return require_session(headers, message)
+
+
+def authorize_roles(
+    headers: dict | None,
+    roles: tuple[str, ...],
+    *,
+    signin_message: str,
+    forbidden_message: str,
+) -> tuple[dict | None, tuple[int, dict] | None]:
+    user, denied = require_session(headers, signin_message)
+    if denied is not None:
+        return None, denied
+    if _session_role(user) not in roles:
+        return None, (403, {"error": forbidden_message})
+    return user, None
+
+
+def filter_owners_for_user(payload: dict, user: dict) -> dict:
+    """AEM/Sales see every owner; owner-linked users see only their own record."""
+    role = _session_role(user)
+    if role in DIRECTORY_WRITE_ROLES:
+        return payload
+    scope = _as_text(user.get("ownerId") or "") if role == "owner" else _as_text(user.get("ownerId") or "")
+    owners = []
+    if role == "owner" and scope:
+        owners = [
+            row
+            for row in list(payload.get("owners") or [])
+            if _as_text(row.get("ownerId") or "") == scope
+        ]
+    filtered = dict(payload)
+    filtered["owners"] = owners
+    filtered["count"] = len(owners)
+    return filtered
+
+
+def filter_mgmt_companies_for_user(payload: dict, user: dict) -> dict:
+    """AEM/Sales see every company; mgmt users see only their own; others none."""
+    role = _session_role(user)
+    if role in DIRECTORY_WRITE_ROLES:
+        return payload
+    companies: list[dict] = []
+    if role == "mgmt":
+        keys = _mgmt_company_keys_for_user(user)
+        for row in list(payload.get("mgmtCompanies") or []):
+            cid = _as_text(row.get("mgmtCompanyId") or "").strip().casefold()
+            name = _as_text(row.get("name") or row.get("mgmtCompanyName") or "").strip().casefold()
+            if (cid and cid in keys) or (name and name in keys):
+                companies.append(row)
+    filtered = dict(payload)
+    filtered["mgmtCompanies"] = companies
+    filtered["count"] = len(companies)
+    return filtered
+
+
+def _site_ids_in_scope(user: dict) -> set[str] | None:
+    """Upper-cased site IDs visible to user, or None when the user sees all."""
+    kind, value = site_scope_for_user(user)
+    if kind == "all":
+        return None
+    if kind == "none" or (kind == "owner" and not value) or (kind == "mgmt" and not value):
+        return set()
+    sites = scan_sites(include_system_counts=False).get("sites") or []
+    return {
+        _as_text(site.get("siteId") or "").upper()
+        for site in sites
+        if site.get("siteId") and site_in_scope(site, kind, value)
+    }
+
+
+def filter_bills_for_user(payload: dict, user: dict) -> tuple[int, dict]:
+    allowed = _site_ids_in_scope(user)
+    if allowed is None:
+        return 200, payload
+    if not allowed:
+        return 403, {"error": "Your account is not linked to any sites."}
+    bills = [
+        row
+        for row in list(payload.get("bills") or [])
+        if _as_text(row.get("siteId") or "").upper() in allowed
+    ]
+    filtered = dict(payload)
+    filtered["bills"] = bills
+    filtered["count"] = len(bills)
+    return 200, filtered
+
+
 def handle_sites_request(*, headers: dict | None = None) -> tuple[int, dict]:
-    user, auth_error = optional_auth_user(headers)
-    if auth_error:
-        return 401, {"error": auth_error}
+    user, denied = require_session(headers, "Sign in to view sites.")
+    if denied is not None:
+        return denied
     try:
         payload = scan_sites()
     except Exception as exc:  # noqa: BLE001
@@ -4560,31 +4779,38 @@ def handle_sites_request(*, headers: dict | None = None) -> tuple[int, dict]:
             "error": "Failed to load sites from DynamoDB",
             "detail": str(exc),
         }
-    scope = owner_scope_id(user)
-    if scope is not None:
-        payload = filter_sites_by_owner_id(payload, scope)
-    return 200, payload
+    return 200, filter_sites_for_user(payload, user)
 
 
 def handle_site_write_request(
     body: dict | None, *, mode: str, headers: dict | None = None
 ) -> tuple[int, dict]:
-    user, auth_error = optional_auth_user(headers)
-    if auth_error:
-        return 401, {"error": auth_error}
+    user, denied = require_session(headers, "Sign in to manage sites.")
+    if denied is not None:
+        return denied
     item, error = parse_site_payload(body)
     if error:
         return 400, {"error": error}
-    scope = owner_scope_id(user)
-    if scope is not None:
-        if not scope:
-            return 403, {"error": "No Owner record is linked to your account."}
+    kind, value = site_scope_for_user(user)
+    if kind == "none" or (kind == "owner" and not value):
+        return 403, {"error": "Your account is not linked to any sites."}
+    if kind == "owner":
+        scope = str(value)
         if mode == "update":
             existing = get_site_item(item["SiteID"])
             if not existing or not site_belongs_to_owner(existing, scope):
                 return 403, {"error": "You do not have access to this site."}
         item["Owner"] = scope
         item["OwnerID"] = scope
+    elif kind == "mgmt":
+        if mode != "update":
+            return 403, {"error": "Management company users cannot create sites."}
+        existing = get_site_item(item["SiteID"])
+        # get_site_item() already returns a normalized site.
+        if not existing or not site_in_scope(existing, kind, value):
+            return 403, {"error": "You do not have access to this site."}
+        # Keep the site with its management company; a mgmt user cannot reassign it.
+        item["MgmtCompany"] = _as_text(existing.get("mgmtCompany") or "")
     try:
         return 200, save_site(item, mode=mode)
     except ValueError as exc:
@@ -4837,9 +5063,12 @@ def first_query_value(params: dict[str, list[str]], keys: tuple[str, ...]) -> st
     return ""
 
 
-def handle_owners_request() -> tuple[int, dict]:
+def handle_owners_request(*, headers: dict | None = None) -> tuple[int, dict]:
+    user, denied = authorize_signed_in(headers, "Sign in to view owners.")
+    if denied is not None:
+        return denied
     try:
-        return 200, scan_owners()
+        return 200, filter_owners_for_user(scan_owners(), user)
     except Exception as exc:  # noqa: BLE001
         traceback.print_exc()
         return 500, {
@@ -4865,7 +5094,11 @@ def handle_owner_write_request(
     *,
     mode: str,
     owner_id: str | None = None,
+    headers: dict | None = None,
 ) -> tuple[int, dict]:
+    denied = authorize_directory_write(headers, "owners")
+    if denied is not None:
+        return denied
     payload = dict(body or {}) if isinstance(body, dict) else body
     if owner_id:
         if not isinstance(payload, dict):
@@ -4896,7 +5129,12 @@ def handle_owner_write_request(
         }
 
 
-def handle_owner_delete_request(owner_id: str | None) -> tuple[int, dict]:
+def handle_owner_delete_request(
+    owner_id: str | None, *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_directory_write(headers, "owners")
+    if denied is not None:
+        return denied
     owner_id = _as_text(owner_id)
     if not owner_id:
         return 400, {"error": "OwnerID is required"}
@@ -4917,9 +5155,14 @@ def handle_owner_delete_request(owner_id: str | None) -> tuple[int, dict]:
         }
 
 
-def handle_mgmt_companies_request() -> tuple[int, dict]:
+def handle_mgmt_companies_request(
+    *, headers: dict | None = None
+) -> tuple[int, dict]:
+    user, denied = authorize_signed_in(headers, "Sign in to view management companies.")
+    if denied is not None:
+        return denied
     try:
-        return 200, scan_mgmt_companies()
+        return 200, filter_mgmt_companies_for_user(scan_mgmt_companies(), user)
     except Exception as exc:  # noqa: BLE001
         traceback.print_exc()
         return 500, {
@@ -4945,7 +5188,11 @@ def handle_mgmt_company_write_request(
     *,
     mode: str,
     company_id: str | None = None,
+    headers: dict | None = None,
 ) -> tuple[int, dict]:
+    denied = authorize_directory_write(headers, "management companies")
+    if denied is not None:
+        return denied
     payload = dict(body or {}) if isinstance(body, dict) else body
     if company_id:
         if not isinstance(payload, dict):
@@ -5067,7 +5314,14 @@ def handle_lead_write_request(
         }
 
 
-def handle_utilityapi_settings_request() -> tuple[int, dict]:
+def handle_utilityapi_settings_request(
+    *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_aem_admin(
+        headers, "Only an AEM administrator can view UtilityAPI settings."
+    )
+    if denied is not None:
+        return denied
     try:
         return 200, get_utilityapi_settings()
     except Exception as exc:  # noqa: BLE001
@@ -5078,7 +5332,14 @@ def handle_utilityapi_settings_request() -> tuple[int, dict]:
         }
 
 
-def handle_utilityapi_settings_write_request(body: dict | None) -> tuple[int, dict]:
+def handle_utilityapi_settings_write_request(
+    body: dict | None, *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_aem_admin(
+        headers, "Only an AEM administrator can change UtilityAPI settings."
+    )
+    if denied is not None:
+        return denied
     try:
         existing = get_utilityapi_settings_item()
     except Exception as exc:  # noqa: BLE001
@@ -5102,16 +5363,29 @@ def handle_utilityapi_settings_write_request(body: dict | None) -> tuple[int, di
 
 def handle_utility_bills_request(
     params: dict[str, list[str]] | None = None,
+    *,
+    headers: dict | None = None,
 ) -> tuple[int, dict]:
+    user, denied = authorize_signed_in(headers, "Sign in to view utility bills.")
+    if denied is not None:
+        return denied
     params = params or {}
     site_values = params.get("siteId") or params.get("SiteID") or []
     site_id = site_values[0] if site_values else None
     try:
-        return 200, scan_utility_bills(site_id=site_id)
+        payload = scan_utility_bills(site_id=site_id)
     except Exception as exc:  # noqa: BLE001
         traceback.print_exc()
         return 500, {
             "error": "Failed to load utility bills from DynamoDB",
+            "detail": str(exc),
+        }
+    try:
+        return filter_bills_for_user(payload, user)
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        return 500, {
+            "error": "Failed to scope utility bills",
             "detail": str(exc),
         }
 
@@ -5120,7 +5394,16 @@ def handle_utility_bill_write_request(
     body: dict | None,
     *,
     mode: str,
+    headers: dict | None = None,
 ) -> tuple[int, dict]:
+    _user, denied = authorize_roles(
+        headers,
+        DIRECTORY_WRITE_ROLES,
+        signin_message="Sign in to manage utility bills.",
+        forbidden_message="Only AEM administrators and sales users can manage utility bills.",
+    )
+    if denied is not None:
+        return denied
     item, error = parse_utility_bill_payload(
         body, require_record_id=(mode == "update")
     )
@@ -5140,7 +5423,12 @@ def handle_utility_bill_write_request(
         }
 
 
-def handle_users_request(params: dict[str, list[str]] | None = None) -> tuple[int, dict]:
+def handle_users_request(
+    params: dict[str, list[str]] | None = None, *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_aem_admin(headers, "Only an AEM administrator can view users.")
+    if denied is not None:
+        return denied
     params = params or {}
     status_values = params.get("status") or params.get("Status") or []
     status = status_values[0] if status_values else None
@@ -5412,7 +5700,14 @@ def handle_user_status_request(
         }
 
 
-def handle_preapproved_list_request() -> tuple[int, dict]:
+def handle_preapproved_list_request(
+    *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_aem_admin(
+        headers, "Only an AEM administrator can view pre-approved emails."
+    )
+    if denied is not None:
+        return denied
     try:
         emails = list_preapproved_emails()
         return 200, {
@@ -5430,7 +5725,14 @@ def handle_preapproved_list_request() -> tuple[int, dict]:
         }
 
 
-def handle_preapproved_add_request(body: dict | None) -> tuple[int, dict]:
+def handle_preapproved_add_request(
+    body: dict | None, *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_aem_admin(
+        headers, "Only an AEM administrator can change pre-approved emails."
+    )
+    if denied is not None:
+        return denied
     if not isinstance(body, dict):
         return 400, {"error": "JSON body is required"}
     email = _as_text(body.get("Email") if "Email" in body else body.get("email"))
@@ -5446,7 +5748,14 @@ def handle_preapproved_add_request(body: dict | None) -> tuple[int, dict]:
         }
 
 
-def handle_preapproved_remove_request(email: str) -> tuple[int, dict]:
+def handle_preapproved_remove_request(
+    email: str, *, headers: dict | None = None
+) -> tuple[int, dict]:
+    denied = authorize_aem_admin(
+        headers, "Only an AEM administrator can change pre-approved emails."
+    )
+    if denied is not None:
+        return denied
     try:
         return 200, remove_preapproved_email(email)
     except ValueError as exc:
@@ -5639,19 +5948,19 @@ def route_request(
         return 405, {"error": "Method not allowed"}
     if normalized.endswith("/api/owners") or normalized == "/owners":
         if method == "GET":
-            return handle_owners_request()
+            return handle_owners_request(headers=headers)
         if method == "POST":
-            return handle_owner_write_request(body, mode="create")
+            return handle_owner_write_request(body, mode="create", headers=headers)
         if method == "PUT":
-            return handle_owner_write_request(body, mode="update")
+            return handle_owner_write_request(body, mode="update", headers=headers)
         return 405, {"error": "Method not allowed"}
     owner_path_id = _owner_id_from_path(normalized)
     if owner_path_id is not None:
         if method == "DELETE":
-            return handle_owner_delete_request(owner_path_id)
+            return handle_owner_delete_request(owner_path_id, headers=headers)
         if method == "PUT":
             return handle_owner_write_request(
-                body, mode="update", owner_id=owner_path_id
+                body, mode="update", owner_id=owner_path_id, headers=headers
             )
         return 405, {"error": "Method not allowed"}
     if (
@@ -5659,11 +5968,11 @@ def route_request(
         or normalized == "/mgmt-companies"
     ):
         if method == "GET":
-            return handle_mgmt_companies_request()
+            return handle_mgmt_companies_request(headers=headers)
         if method == "POST":
-            return handle_mgmt_company_write_request(body, mode="create")
+            return handle_mgmt_company_write_request(body, mode="create", headers=headers)
         if method == "PUT":
-            return handle_mgmt_company_write_request(body, mode="update")
+            return handle_mgmt_company_write_request(body, mode="update", headers=headers)
         return 405, {"error": "Method not allowed"}
     mgmt_company_path_id = _mgmt_company_id_from_path(normalized)
     if mgmt_company_path_id is not None:
@@ -5671,7 +5980,7 @@ def route_request(
             return handle_mgmt_company_delete_request(mgmt_company_path_id, headers=headers)
         if method == "PUT":
             return handle_mgmt_company_write_request(
-                body, mode="update", company_id=mgmt_company_path_id
+                body, mode="update", company_id=mgmt_company_path_id, headers=headers
             )
         return 405, {"error": "Method not allowed"}
     if normalized.endswith("/api/leads") or normalized == "/leads":
@@ -5696,9 +6005,9 @@ def route_request(
         or normalized == "/utilityapi/settings"
     ):
         if method == "GET":
-            return handle_utilityapi_settings_request()
+            return handle_utilityapi_settings_request(headers=headers)
         if method == "PUT":
-            return handle_utilityapi_settings_write_request(body)
+            return handle_utilityapi_settings_write_request(body, headers=headers)
         return 405, {"error": "Method not allowed"}
     if (
         normalized.endswith("/api/utility-bills")
@@ -5707,11 +6016,11 @@ def route_request(
         or normalized == "/bills"
     ):
         if method == "GET":
-            return handle_utility_bills_request(params)
+            return handle_utility_bills_request(params, headers=headers)
         if method == "POST":
-            return handle_utility_bill_write_request(body, mode="create")
+            return handle_utility_bill_write_request(body, mode="create", headers=headers)
         if method == "PUT":
-            return handle_utility_bill_write_request(body, mode="update")
+            return handle_utility_bill_write_request(body, mode="update", headers=headers)
         return 405, {"error": "Method not allowed"}
     if (
         normalized.endswith("/api/users/signup")
@@ -5747,14 +6056,14 @@ def route_request(
         or normalized == "/users/preapproved"
     ):
         if method == "GET":
-            return handle_preapproved_list_request()
+            return handle_preapproved_list_request(headers=headers)
         if method == "POST":
-            return handle_preapproved_add_request(body)
+            return handle_preapproved_add_request(body, headers=headers)
         return 405, {"error": "Method not allowed"}
     preapproved_email = _preapproved_email_from_path(normalized)
     if preapproved_email is not None:
         if method == "DELETE":
-            return handle_preapproved_remove_request(preapproved_email)
+            return handle_preapproved_remove_request(preapproved_email, headers=headers)
         return 405, {"error": "Method not allowed"}
     user_status_id = _user_status_path_id(normalized)
     if user_status_id is not None:
@@ -5763,7 +6072,7 @@ def route_request(
         return handle_admin_user_status(body, user_id=user_status_id, headers=headers)
     if normalized.endswith("/api/users") or normalized == "/users":
         if method == "GET":
-            return handle_users_request(params)
+            return handle_users_request(params, headers=headers)
         # Alias: POST /api/users creates an account (same as /api/users/signup).
         if method == "POST":
             return handle_signup_request(body)

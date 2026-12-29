@@ -620,7 +620,7 @@
     var api = window.NovaraApi;
     var request = api
       ? api.getOwners()
-      : fetch("/api/owners").then(function (response) {
+      : fetch("/api/owners", { headers: (function () { var h = { Accept: "application/json" }; try { var t = (window.NovaraAuth && NovaraAuth.getToken && NovaraAuth.getToken()) || sessionStorage.getItem("novaraToken") || localStorage.getItem("novaraToken"); if (t) h.Authorization = "Bearer " + t; } catch (e) {} return h; })(), cache: "no-store" }).then(function (response) {
           return response.json().then(function (body) {
             if (!response.ok) {
               var detail = body && (body.detail || body.error);
@@ -640,7 +640,7 @@
     var api = window.NovaraApi;
     var request = api
       ? api.getMgmtCompanies()
-      : fetch("/api/mgmt-companies").then(function (response) {
+      : fetch("/api/mgmt-companies", { headers: (function () { var h = { Accept: "application/json" }; try { var t = (window.NovaraAuth && NovaraAuth.getToken && NovaraAuth.getToken()) || sessionStorage.getItem("novaraToken") || localStorage.getItem("novaraToken"); if (t) h.Authorization = "Bearer " + t; } catch (e) {} return h; })(), cache: "no-store" }).then(function (response) {
           return response.json().then(function (body) {
             if (!response.ok) {
               var detail = body && (body.detail || body.error);
@@ -672,7 +672,7 @@
     var api = window.NovaraApi;
     var request = api
       ? api.getSites()
-      : fetch("/api/sites").then(function (response) {
+      : fetch("/api/sites", { headers: (function () { var h = { Accept: "application/json" }; try { var t = (window.NovaraAuth && NovaraAuth.getToken && NovaraAuth.getToken()) || sessionStorage.getItem("novaraToken") || localStorage.getItem("novaraToken"); if (t) h.Authorization = "Bearer " + t; } catch (e) {} return h; })(), cache: "no-store" }).then(function (response) {
           return response.json().then(function (body) {
             if (!response.ok) {
               var detail = body && (body.detail || body.error);

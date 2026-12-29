@@ -265,13 +265,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for path in (
         "/api/health",
-        "/api/sites",
         "/api/systems",
-        "/api/owners",
-        "/api/mgmt-companies",
-        "/api/users",
-        "/api/settings/utilityapi",
-        "/api/utility-bills",
         "/api/readings?siteId=SITE001&days=7",
     ):
         url = f"{api_url}{path}"
@@ -284,122 +278,56 @@ def main(argv: list[str] | None = None) -> int:
                 print("ERROR: endpoint did not return JSON", file=sys.stderr)
                 return 1
 
-    # Verify Owners create + path update persist to NOVARAOwners.
-    smoke_id = "OWN_SMOKE_DEPLOY"
-    create_url = f"{api_url}/api/owners"
-    create_body = json.dumps(
-        {
-            "OwnerID": smoke_id,
-            "Name": "Deploy Smoke Owner",
-            "City": "Denver",
-            "State": "CO",
-        }
-    ).encode("utf-8")
-    print(f"POST {create_url}")
-    create_req = urllib.request.Request(
-        create_url,
-        data=create_body,
-        method="POST",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(create_req, timeout=30) as resp:
-            created = json.loads(resp.read().decode("utf-8"))
-            print(f"  -> {resp.status} {created}")
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")
-        # Idempotent re-deploy: allow already-exists, then update.
-        if exc.code != 409:
-            print(f"ERROR: POST /api/owners failed: {exc.code} {err_body}", file=sys.stderr)
-            return 1
-        print(f"  -> {exc.code} {err_body} (ok for redeploy)")
+    # Owners and management companies now require a signed-in session; the deploy
+    # smoke test has no admin credential, so unauthenticated writes must be rejected.
+    for dir_method, dir_path in (
+        ("POST", "/api/owners"),
+        ("PUT", "/api/owners/OWN_SMOKE_DEPLOY"),
+        ("DELETE", "/api/owners/OWN_SMOKE_DEPLOY"),
+        ("POST", "/api/mgmt-companies"),
+        ("PUT", "/api/mgmt-companies/MGT_SMOKE_DEPLOY"),
+    ):
+        dir_url = f"{api_url}{dir_path}"
+        print(f"{dir_method} {dir_url} (unauthenticated)")
+        dir_req = urllib.request.Request(
+            dir_url,
+            data=None if dir_method == "DELETE" else json.dumps({"Name": "Deploy Smoke"}).encode("utf-8"),
+            method=dir_method,
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(dir_req, timeout=30) as resp:
+                print(
+                    f"ERROR: unauthenticated {dir_method} {dir_path} was accepted ({resp.status})",
+                    file=sys.stderr,
+                )
+                return 1
+        except urllib.error.HTTPError as exc:
+            if exc.code != 401:
+                print(
+                    f"ERROR: unauthenticated {dir_method} {dir_path} returned {exc.code}, expected 401",
+                    file=sys.stderr,
+                )
+                return 1
+            print("  -> 401 (expected: sign-in required)")
 
-    update_url = f"{api_url}/api/owners/{smoke_id}"
-    update_body = json.dumps(
-        {
-            "OwnerID": smoke_id,
-            "Name": "Deploy Smoke Owner Updated",
-            "City": "Boulder",
-            "State": "CO",
-        }
-    ).encode("utf-8")
-    print(f"PUT {update_url}")
-    update_req = urllib.request.Request(
-        update_url,
-        data=update_body,
-        method="PUT",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    with urllib.request.urlopen(update_req, timeout=30) as resp:
-        updated = json.loads(resp.read().decode("utf-8"))
-        print(f"  -> {resp.status} {updated}")
-        if not updated.get("ok"):
-            print("ERROR: PUT /api/owners/{id} did not return ok", file=sys.stderr)
-            return 1
-
-    # Verify Management Companies create + path update persist to NOVARAMgmtCompanies.
-    mgmt_smoke_id = "MGT_SMOKE_DEPLOY"
-    mgmt_create_url = f"{api_url}/api/mgmt-companies"
-    mgmt_create_body = json.dumps(
-        {
-            "MgmtCompanyID": mgmt_smoke_id,
-            "Name": "Deploy Smoke Mgmt Company",
-            "City": "Denver",
-            "State": "CO",
-        }
-    ).encode("utf-8")
-    print(f"POST {mgmt_create_url}")
-    mgmt_create_req = urllib.request.Request(
-        mgmt_create_url,
-        data=mgmt_create_body,
-        method="POST",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(mgmt_create_req, timeout=30) as resp:
-            mgmt_created = json.loads(resp.read().decode("utf-8"))
-            print(f"  -> {resp.status} {mgmt_created}")
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")
-        if exc.code != 409:
-            print(
-                f"ERROR: POST /api/mgmt-companies failed: {exc.code} {err_body}",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"  -> {exc.code} {err_body} (ok for redeploy)")
-
-    mgmt_update_url = f"{api_url}/api/mgmt-companies/{mgmt_smoke_id}"
-    mgmt_update_body = json.dumps(
-        {
-            "MgmtCompanyID": mgmt_smoke_id,
-            "Name": "Deploy Smoke Mgmt Company Updated",
-            "City": "Boulder",
-            "State": "CO",
-        }
-    ).encode("utf-8")
-    print(f"PUT {mgmt_update_url}")
-    mgmt_update_req = urllib.request.Request(
-        mgmt_update_url,
-        data=mgmt_update_body,
-        method="PUT",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    with urllib.request.urlopen(mgmt_update_req, timeout=30) as resp:
-        mgmt_updated = json.loads(resp.read().decode("utf-8"))
-        print(f"  -> {resp.status} {mgmt_updated}")
-        if not mgmt_updated.get("ok"):
-            print(
-                "ERROR: PUT /api/mgmt-companies/{id} did not return ok",
-                file=sys.stderr,
-            )
-            return 1
-
-    # Leads now require an AEM or Sales session: unauthenticated calls must be rejected.
+    # These routes require a signed-in session: unauthenticated calls must be rejected.
     for leads_method, leads_path in (
         ("GET", "/api/leads"),
         ("POST", "/api/leads"),
         ("PUT", "/api/leads/LD_SMOKE_DEPLOY"),
+        ("GET", "/api/sites"),
+        ("POST", "/api/sites"),
+        ("PUT", "/api/sites"),
+        ("GET", "/api/owners"),
+        ("GET", "/api/mgmt-companies"),
+        ("GET", "/api/users"),
+        ("GET", "/api/users/preapproved"),
+        ("POST", "/api/users/preapproved"),
+        ("GET", "/api/settings/utilityapi"),
+        ("PUT", "/api/settings/utilityapi"),
+        ("GET", "/api/utility-bills"),
+        ("POST", "/api/utility-bills"),
     ):
         leads_url = f"{api_url}{leads_path}"
         print(f"{leads_method} {leads_url} (unauthenticated)")
@@ -459,13 +387,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
         print(f"  -> {exc.code} {err_body} (ok for redeploy)")
-        users_url = f"{api_url}/api/users"
-        with urllib.request.urlopen(users_url, timeout=30) as resp:
-            users_payload = json.loads(resp.read().decode("utf-8"))
-        for row in users_payload.get("users") or []:
-            if str(row.get("email") or "").lower() == user_smoke_email:
-                smoke_user_id = row.get("userId")
-                break
+        # GET /api/users now requires an AEM administrator session, so the smoke
+        # user ID cannot be looked up here. The status check below only verifies
+        # that unauthenticated updates are rejected, which happens before lookup.
+        smoke_user_id = "USR_SMOKE_DEPLOY"
 
     if not smoke_user_id:
         print("ERROR: could not resolve smoke UserID", file=sys.stderr)

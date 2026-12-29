@@ -154,7 +154,7 @@ class RouteTests(unittest.TestCase):
             ],
         }
         with patch.object(novara_api, "scan_sites", return_value=fake):
-            status, payload = novara_api.route_request("GET", "/api/sites", {})
+            status, payload = novara_api.route_request("GET", "/api/sites", {}, headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["sites"][0]["siteId"], "SITE001")
 
@@ -168,7 +168,7 @@ class RouteTests(unittest.TestCase):
         }
         fake = {"ok": True, "table": "NOVARASites", "site": {"siteId": "TST001"}}
         with patch.object(novara_api, "save_site", return_value=fake) as mocked:
-            status, payload = novara_api.route_request("POST", "/api/sites", {}, body)
+            status, payload = novara_api.route_request("POST", "/api/sites", {}, body, headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -183,7 +183,7 @@ class RouteTests(unittest.TestCase):
         }
         fake = {"ok": True, "table": "NOVARASites", "site": {"siteId": "SITE001"}}
         with patch.object(novara_api, "save_site", return_value=fake) as mocked:
-            status, payload = novara_api.route_request("PUT", "/api/sites", {}, body)
+            status, payload = novara_api.route_request("PUT", "/api/sites", {}, body, headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -191,8 +191,8 @@ class RouteTests(unittest.TestCase):
 
     def test_create_site_validation(self):
         status, payload = novara_api.route_request(
-            "POST", "/api/sites", {}, {"SiteName": "Missing ID"}
-        )
+            "POST", "/api/sites", {}, {"SiteName": "Missing ID"},
+            headers=AEM_HEADERS)
         self.assertEqual(status, 400)
         self.assertIn("SiteID", payload["error"])
 
@@ -578,6 +578,7 @@ class RouteTests(unittest.TestCase):
             "version": "2.0",
             "rawPath": "/api/sites",
             "requestContext": {"http": {"method": "GET", "path": "/api/sites"}},
+            "headers": dict(AEM_HEADERS),
         }
         with patch.object(novara_api, "scan_sites", return_value=fake):
             response = novara_api.handle_lambda_event(event)
@@ -594,6 +595,7 @@ class RouteTests(unittest.TestCase):
             "version": "2.0",
             "rawPath": "/api/sites",
             "requestContext": {"http": {"method": "POST", "path": "/api/sites"}},
+            "headers": dict(AEM_HEADERS),
             "body": json.dumps(
                 {
                     "SiteID": "TST001",
@@ -620,6 +622,7 @@ class RouteTests(unittest.TestCase):
             "version": "2.0",
             "rawPath": "/api/sites",
             "requestContext": {"http": {"method": "PUT", "path": "/api/sites"}},
+            "headers": dict(AEM_HEADERS),
             "body": json.dumps(
                 {
                     "SiteID": "SITE001",
@@ -976,7 +979,7 @@ class RouteTests(unittest.TestCase):
             ],
         }
         with patch.object(novara_api, "scan_owners", return_value=fake):
-            status, payload = novara_api.route_request("GET", "/api/owners", {})
+            status, payload = novara_api.route_request("GET", "/api/owners", {}, headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["owners"][0]["ownerId"], "OWN001")
 
@@ -995,8 +998,8 @@ class RouteTests(unittest.TestCase):
                 return_value=(body, None),
             ):
                 status, payload = novara_api.route_request(
-                    "POST", "/api/owners", {}, body
-                )
+                    "POST", "/api/owners", {}, body,
+                    headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -1016,8 +1019,8 @@ class RouteTests(unittest.TestCase):
                 return_value=(body, None),
             ):
                 status, payload = novara_api.route_request(
-                    "PUT", "/api/owners", {}, body
-                )
+                    "PUT", "/api/owners", {}, body,
+                    headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -1031,8 +1034,8 @@ class RouteTests(unittest.TestCase):
         fake = {"ok": True, "table": "NOVARAOwners", "owner": {"ownerId": "OWN001"}}
         with patch.object(novara_api, "save_owner", return_value=fake) as mocked:
             status, payload = novara_api.route_request(
-                "PUT", "/api/owners/OWN001", {}, body
-            )
+                "PUT", "/api/owners/OWN001", {}, body,
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -1045,14 +1048,14 @@ class RouteTests(unittest.TestCase):
             "/api/owners/OWN001",
             {},
             {"OwnerID": "OWN002", "Name": "Mismatch"},
-        )
+            headers=AEM_HEADERS)
         self.assertEqual(status, 400)
         self.assertIn("must match", payload["error"])
 
     def test_create_owner_validation(self):
         status, payload = novara_api.route_request(
-            "POST", "/api/owners", {}, {"City": "Denver"}
-        )
+            "POST", "/api/owners", {}, {"City": "Denver"},
+            headers=AEM_HEADERS)
         self.assertEqual(status, 400)
         self.assertIn("OwnerID", payload["error"])
 
@@ -1202,8 +1205,8 @@ class RouteTests(unittest.TestCase):
         }
         with patch.object(novara_api, "delete_owner", return_value=fake) as mocked:
             status, payload = novara_api.route_request(
-                "DELETE", "/api/owners/OWN001", {}
-            )
+                "DELETE", "/api/owners/OWN001", {},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["deleted"])
         mocked.assert_called_once_with("OWN001")
@@ -1215,8 +1218,8 @@ class RouteTests(unittest.TestCase):
             side_effect=ValueError(novara_api.OWNER_LINKED_SITES_ERROR),
         ):
             status, payload = novara_api.route_request(
-                "DELETE", "/api/owners/OWN001", {}
-            )
+                "DELETE", "/api/owners/OWN001", {},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 409)
         self.assertEqual(
             payload["error"],
@@ -1290,8 +1293,8 @@ class RouteTests(unittest.TestCase):
         }
         with patch.object(novara_api, "scan_mgmt_companies", return_value=fake):
             status, payload = novara_api.route_request(
-                "GET", "/api/mgmt-companies", {}
-            )
+                "GET", "/api/mgmt-companies", {},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["mgmtCompanies"][0]["mgmtCompanyId"], "MGT001")
 
@@ -1314,8 +1317,8 @@ class RouteTests(unittest.TestCase):
                 return_value=(body, None),
             ):
                 status, payload = novara_api.route_request(
-                    "POST", "/api/mgmt-companies", {}, body
-                )
+                    "POST", "/api/mgmt-companies", {}, body,
+                    headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -1339,8 +1342,8 @@ class RouteTests(unittest.TestCase):
                 return_value=(body, None),
             ):
                 status, payload = novara_api.route_request(
-                    "PUT", "/api/mgmt-companies", {}, body
-                )
+                    "PUT", "/api/mgmt-companies", {}, body,
+                    headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -1358,8 +1361,8 @@ class RouteTests(unittest.TestCase):
         }
         with patch.object(novara_api, "save_mgmt_company", return_value=fake) as mocked:
             status, payload = novara_api.route_request(
-                "PUT", "/api/mgmt-companies/MGT001", {}, body
-            )
+                "PUT", "/api/mgmt-companies/MGT001", {}, body,
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -1372,14 +1375,14 @@ class RouteTests(unittest.TestCase):
             "/api/mgmt-companies/MGT001",
             {},
             {"MgmtCompanyID": "MGT002", "Name": "Mismatch"},
-        )
+            headers=AEM_HEADERS)
         self.assertEqual(status, 400)
         self.assertIn("must match", payload["error"])
 
     def test_create_mgmt_company_validation(self):
         status, payload = novara_api.route_request(
-            "POST", "/api/mgmt-companies", {}, {"City": "Denver"}
-        )
+            "POST", "/api/mgmt-companies", {}, {"City": "Denver"},
+            headers=AEM_HEADERS)
         self.assertEqual(status, 400)
         self.assertIn("MgmtCompanyID", payload["error"])
 
@@ -1792,8 +1795,8 @@ class RouteTests(unittest.TestCase):
         }
         with patch.object(novara_api, "scan_users", return_value=fake) as mocked:
             status, payload = novara_api.route_request(
-                "GET", "/api/users", {"status": ["Pending"]}
-            )
+                "GET", "/api/users", {"status": ["Pending"]},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["users"][0]["userId"], "USR001")
         mocked.assert_called_once_with(status="Pending")
@@ -1953,7 +1956,7 @@ class RouteTests(unittest.TestCase):
                     "Password": "Password1!",
                     "Role": "sales",
                 },
-            )
+                headers=AEM_HEADERS)
         self.assertEqual(status, 201)
         self.assertEqual(payload["user"]["userId"], "USR002")
 
@@ -2054,8 +2057,8 @@ class RouteTests(unittest.TestCase):
             return_value=["admin@novara.com"],
         ):
             status, payload = novara_api.route_request(
-                "GET", "/api/users/preapproved", {}
-            )
+                "GET", "/api/users/preapproved", {},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["preapprovedEmails"], ["admin@novara.com"])
 
@@ -2073,7 +2076,7 @@ class RouteTests(unittest.TestCase):
                 "/api/users/preapproved",
                 {},
                 {"Email": "new@novara.com"},
-            )
+                headers=AEM_HEADERS)
         self.assertEqual(status, 201)
         mocked_add.assert_called_once_with("new@novara.com")
 
@@ -2087,8 +2090,8 @@ class RouteTests(unittest.TestCase):
             },
         ) as mocked_remove:
             status, payload = novara_api.route_request(
-                "DELETE", "/api/users/preapproved/new@novara.com", {}
-            )
+                "DELETE", "/api/users/preapproved/new@novara.com", {},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         mocked_remove.assert_called_once_with("new@novara.com")
 
@@ -2646,8 +2649,8 @@ class RouteTests(unittest.TestCase):
         }
         with patch.object(novara_api, "get_utilityapi_settings", return_value=fake):
             status, payload = novara_api.route_request(
-                "GET", "/api/settings/utilityapi", {}
-            )
+                "GET", "/api/settings/utilityapi", {},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["settings"]["apiKeyConfigured"])
         self.assertEqual(payload["settings"]["apiKeyMasked"], "••••abcd")
@@ -2676,8 +2679,8 @@ class RouteTests(unittest.TestCase):
                 novara_api, "save_utilityapi_settings", return_value=fake
             ) as mocked:
                 status, payload = novara_api.route_request(
-                    "PUT", "/api/settings/utilityapi", {}, body
-                )
+                    "PUT", "/api/settings/utilityapi", {}, body,
+                    headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -2693,7 +2696,7 @@ class RouteTests(unittest.TestCase):
             "bills": [],
         }
         with patch.object(novara_api, "scan_utility_bills", return_value=fake):
-            status, payload = novara_api.route_request("GET", "/api/utility-bills", {})
+            status, payload = novara_api.route_request("GET", "/api/utility-bills", {}, headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(payload["count"], 0)
         self.assertEqual(payload["bills"], [])
@@ -2709,8 +2712,8 @@ class RouteTests(unittest.TestCase):
             novara_api, "scan_utility_bills", return_value=fake
         ) as mocked:
             status, payload = novara_api.route_request(
-                "GET", "/api/utility-bills", {"siteId": ["SITE001"]}
-            )
+                "GET", "/api/utility-bills", {"siteId": ["SITE001"]},
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         mocked.assert_called_once_with(site_id="SITE001")
         self.assertEqual(payload["bills"][0]["recordId"], "BILL001")
@@ -2732,8 +2735,8 @@ class RouteTests(unittest.TestCase):
         }
         with patch.object(novara_api, "save_utility_bill", return_value=fake) as mocked:
             status, payload = novara_api.route_request(
-                "POST", "/api/utility-bills", {}, body
-            )
+                "POST", "/api/utility-bills", {}, body,
+                headers=AEM_HEADERS)
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
         mocked.assert_called_once()
@@ -2741,8 +2744,8 @@ class RouteTests(unittest.TestCase):
 
     def test_create_utility_bill_requires_site(self):
         status, payload = novara_api.route_request(
-            "POST", "/api/utility-bills", {}, {"UsageAmount": 10}
-        )
+            "POST", "/api/utility-bills", {}, {"UsageAmount": 10},
+            headers=AEM_HEADERS)
         self.assertEqual(status, 400)
         self.assertIn("SiteID", payload["error"])
 
